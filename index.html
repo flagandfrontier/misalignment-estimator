@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if(window.parent!==window)document.documentElement.classList.add("embedded")</script>
 <title>The Cost of Misalignment Estimator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -446,6 +447,9 @@ input[type=range]{width:100%;height:30px;margin:2px 0 0;accent-color:var(--coral
 /* rules between the switches, the company and the departments */
 .lcol .inp .layers,.lcol .inp .cotop{border-bottom:1px solid rgba(31,33,32,.2);padding-bottom:22px;margin-bottom:22px}
 .lcol .inp .scn{margin:0 0 12px}
+
+/* On flagandfrontier.com the site nav and hero replace the tool banner */
+html.embedded header.top{display:none}
 </style>
 <div class="dock" id="dock" aria-hidden="true"></div>
 <div class="app">
