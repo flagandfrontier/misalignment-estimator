@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cost of Misalignment Estimator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a one-glance case for a CFO, from a strategy consultant
+   IDEA layer 1 is the bill for misalignment today (operational + opportunity = total); layer 2, switched on, shows what AI does to that bill
+   PICTURE the cost equation up top; the Flag & Frontier arrow paths below, today's alone or with the two AI paths
+   COLOUR white ground, beige band; teal = today and AI + alignment, coral = AI alone, grey = today beside the AI paths
+   TYPE Inter Tight display + Inter text
+   LAYOUT finding + equation; AI switch and its table; picture left, company inputs right; notes folded away */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1f2120);--ink:light-dark(#000000,#ffffff);--mute:light-dark(#75756b,#e1e2d6);--band:light-dark(#e1e2d6,#000000);--line:light-dark(#75756b,#75756b);--panel:light-dark(#e1e2d6,#000000);--teal:light-dark(#314e51,#81b7be);--opc:light-dark(#5d382b,#c4a092);--ppc:var(--opc);--aic:light-dark(#9f8e4e,#cbbb78);--aishade:#9f8e4e;--aitx:light-dark(#796d40,#cbbb78);--alc:light-dark(#314e51,#81b7be);--alshade:#81b7be;--coral:light-dark(#314e51,#81b7be);--gray:light-dark(#75756b,#e1e2d6);--gfill:light-dark(#e3e5e0,#2b302d);--tfill:light-dark(#d2e2e1,#22403e);--cfill:light-dark(#f9d9cd,#4b3028)}
+:root{--ofill:color-mix(in srgb,var(--opc) 20%,var(--bg));--aifill:color-mix(in srgb,var(--aic) 18%,var(--bg));--alfill:color-mix(in srgb,var(--alshade) 50%,var(--bg))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* left column: inputs, then the summary box; the pair stays in view while the outputs scroll */
+.sumbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px 14px;margin-top:12px}
+.sumbox h1{font-size:clamp(24px,2vw,30px);line-height:1.15;margin:0}
+.sumbox .sub{font-size:15px;margin-top:6px;max-width:none}
+.inp .cobox{margin-top:12px!important}
+@media(min-width:1001px){.lcol{align-self:start;position:sticky;top:12px}
+  .lcol .inp{position:static;height:auto;max-height:none;overflow:visible}}
+/* compact running sum in the AI section */
+.eq>.card.stk{padding-block:2px 4px}
+.eq>.card.stk span:empty{display:none}
+.eq>.card.stk.net{padding-top:6px;margin-top:4px}
+.eq>.op[style]{padding-bottom:6px}
+
+.sect.ai{color:var(--aic)}
+/* AI controls sit in the space left of the running sum */
+.aictl.inl{grid-column:1/4;grid-row:4/7;align-self:start;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 24px;padding:14px 24px 0 0;max-width:620px}
+.aictl.inl .ctlx:last-child{grid-column:1}
+@media(max-width:760px){.aictl.inl{order:-1;grid-template-columns:minmax(0,1fr);padding:8px 0 4px}}
+
+/* the two layer switches lead the inputs box */
+.layers{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 12px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+
+/* the bottom-line sum starts fresh under the gross change in costs */
+.eq>.card.stk.first{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+
+/* one-line reference to the operational cost figure in the top row */
+.eq>.card.stk.ref{font-size:15px;color:var(--mute);padding-block:2px 6px}
+.out .eq>.card.stk.ref b{display:inline;font:600 15px Inter,sans-serif;letter-spacing:0;margin:0;color:var(--aic)}
+
+
+/* signs: green for gains, red for costs */
+:root{--pos:light-dark(#2e7d32,#6fcf7f);--neg:light-dark(#c62828,#ff7b72)}
+.pos{color:var(--pos);fill:var(--pos)}.neg{color:var(--neg);fill:var(--neg)}
+.out .card span.pos,.out .card span.neg,.out span.pos,.out span.neg{display:inline!important;font:inherit!important;line-height:inherit;letter-spacing:inherit}
+.out .eq .card span.pos,.out .eq .card b span.pos,.out span.pos{color:var(--pos)!important}.out .eq .card span.neg,.out .eq .card b span.neg,.out span.neg{color:var(--neg)!important}
+
+/* sections: each sits on a light tint of its own colour, and all its text takes that colour;
+   figures are green when positive and red when negative */
+.sec{border-radius:12px;padding:0 20px 16px;margin-top:16px;overflow:hidden}
+.sec.cs{--secc:var(--opc);background:color-mix(in srgb,var(--opc) 9%,var(--bg));color:var(--opc)}
+.aiw.sec{--secc:var(--aitx);background:color-mix(in srgb,var(--aic) 14%,var(--bg));color:var(--aitx)}
+.alw.sec{--secc:var(--alc);background:color-mix(in srgb,var(--alc) 9%,var(--bg));color:var(--alc)}
+.sec .sect{line-height:1.3;margin:0 -20px 12px;padding:9px 20px 11px;background:var(--secc);color:light-dark(#ffffff,#000000)!important;text-transform:uppercase;font-size:14.4px;letter-spacing:.2em;font-weight:600}
+.sec .sect i{display:none}
+.out .sec .eq{border-top:0;border-bottom:0;margin-top:0}
+.sec .card .l,.sec .card b,.sec .card b small,.sec .card span:not(.l):not(.pos):not(.neg),.sec .op,.sec .ctlx,.sec .ctlx output,.sec .ctlx .ends,.sec .alsl span,.sec .alsl output,.sec .alhead .hint,.sec .card.net .l{color:inherit!important}
+.sec .ctlx .box{color:var(--ink)}
+.sec .eq>.card.stk.net{border-top-color:color-mix(in srgb,currentColor 35%,transparent)}
+.sec .eq>.card.stk.net{border-top-width:1px;border-top-style:solid}
+
+/* consistent spacing inside every section: bar, 12px, content; cards share the same vertical padding */
+.out .sec .eq{margin-top:0}
+.out .sec{margin-top:16px}
+.out .sec.cs{margin-top:0}
+.out .sec .eq>.card:not(.stk){padding-block:4px 8px}
+.sec .alhead{min-height:0;margin:0 0 8px}
+.sec .alhead+.eq{margin-top:0}
+.aiw:not(.sec),.alw:not(.sec){margin:0;padding:0}
+.aictl.inl{padding-top:12px}
+.pic{margin-top:20px}
+.inp,.sumbox{padding:14px 16px 16px}
+.sumbox{margin-top:16px}
+
+/* every slider in the results: light track filled in its section colour up to a solid round handle */
+.out input[type=range]{--sc:var(--aic);-webkit-appearance:none;appearance:none;height:8px!important;min-height:0;padding:0;box-sizing:border-box;margin:9px 0;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--sc) 55%,transparent);background:linear-gradient(to right,var(--sc) 0 var(--fill,50%),var(--bg) var(--fill,50%) 100%)}
+.out #align{--sc:var(--alc)}
+.out .ctlx input[type=range]{margin:12px 0 8px}
+.out .ctlx .ends{margin-top:0}
+.out input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--sc);border:0;cursor:pointer}
+.out input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--sc);border:0;cursor:pointer}
+.out input[type=range]::-moz-range-track{background:transparent}
+.out input[type=range]:focus-visible{outline:2px solid var(--sc);outline-offset:4px}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band)}
+.top .wrap{display:flex;justify-content:space-between;align-items:center;min-height:56px;gap:16px}
+.mark{font-family:"Inter Tight",sans-serif;font-weight:300;letter-spacing:.2em;font-size:15px;white-space:nowrap}
+.top small{color:var(--mute);font-size:13px}
+</style>
+<header class="top"><div class="wrap"><h2 class="ttl">The Cost of Misalignment Estimator</h2><span class="mark" role="img" aria-label="Flag &amp; Frontier"><svg viewBox="8.9 8.8 185 13.4" width="185" height="13.4" fill="currentColor" aria-hidden="true" focusable="false"><path d="M54.2,15.7v.5h3.1v4.1c-.8.7-1.9,1-3.1,1-2.6,0-4-1.4-4-4.4v-3c0-3.2,1.6-4.4,4-4.4s1.5.2,2.2.6c.8.4,1.5,1.1,2.1,1.7h.4l.4-.7c-.5-.6-1.1-1.2-1.9-1.6-1-.6-2.1-.8-3.1-.8-3.6,0-6.4,2.4-6.4,6.7s2.8,6.8,6.4,6.8,2.7-.4,3.7-1.2l.9,1h.5v-6.7h-3.7l-1.3.3Z"/><polygon points="23.8 21.2 23.8 10.6 22.3 8.9 21.9 8.9 21.9 22.1 30.1 22.1 30.5 21.7 30.5 21.2 23.8 21.2"/><path d="M38.6,8.9l-5.7,13.2h.6l.7-.8.9-2.1h6.9s1.3,2.9,1.3,2.9h2.1l-5.7-13.2h-1ZM35.4,18.3l3.1-7.1,3.1,7.1h-6.2Z"/><polygon points="8.9 8.9 8.9 22.1 9.3 22.1 10.9 22.1 10.9 16.2 16.4 16.2 16.4 15.8 16 15.4 10.9 15.4 10.9 9.7 18.1 9.7 18.1 9.3 17.7 8.9 8.9 8.9"/><polygon points="87.8 8.9 87.8 22.1 88.2 22.1 89.8 22.1 89.8 16.2 95.3 16.2 95.3 15.8 94.9 15.4 89.8 15.4 89.8 9.7 97 9.7 97 9.3 96.6 8.9 87.8 8.9"/><polygon points="169.6 8.9 169.6 22.1 170 22.1 178.5 22.1 178.9 21.7 178.9 21.2 171.7 21.2 171.7 16.2 176.8 16.2 177.2 15.8 176.8 15.4 176.8 15.4 171.7 15.4 171.7 9.7 178.9 9.7 178.9 9.3 178.5 8.9 169.6 8.9"/><polygon points="142.3 8.9 142.3 18.7 135.5 8.9 133.1 8.9 133.1 22.1 133.1 22.1 133.7 22.1 134.1 21.6 134.1 10.3 142.3 22.1 143.2 22.1 143.2 9.3 142.8 8.9 142.3 8.9"/><polygon points="162.7 8.9 162.7 8.9 162.7 22.1 162.7 22.1 164.6 22.1 164.6 10.2 163.4 8.9 162.7 8.9"/><polygon points="146.2 8.9 146.2 9.3 146.6 9.7 151.4 9.7 151.4 22.1 153.4 22.1 153.4 9.7 158.2 9.7 158.6 9.3 158.6 8.9 146.2 8.9"/><path d="M122.7,8.8c-3.3,0-6.2,2.4-6.2,6.7s2.8,6.7,6.2,6.7,6.2-2.4,6.2-6.7-2.8-6.7-6.2-6.7ZM126.5,17c0,3.3-1.5,4.4-3.8,4.4s-3.8-1.1-3.8-4.4v-3c0-3.3,1.5-4.4,3.8-4.4s3.8,1.1,3.8,4.4v3Z"/><polygon points="74.1 14.5 71.5 11.1 69.1 11.1 72.4 15.5 69.1 19.9 71.5 19.9 74.1 16.5 76.7 19.9 77.9 19.9 77.9 19.7 74.8 15.5 74.8 15.5 74.8 15.5 77.9 11.3 77.9 11.1 76.7 11.1 74.1 14.5"/><path d="M109.7,16c.2,0,.4-.1.5-.2,1.3-.5,2.1-1.5,2.1-3.2v-.2c0-1.7-.8-2.7-2.1-3.2-.7-.3-1.5-.4-2.5-.4h-6.1v13.2h2v-5.9h4s2.1,4.9,2.1,4.9l2,1h.5,0c0,0-2.6-6.1-2.6-6.1ZM109.2,15c-.4.3-.9.4-1.5.4h-4.1v-5.6s4.2,0,4.2,0c.3,0,.6,0,.9.1h.2c.3.2.6.4.7.7.1.2.2.4.3.7,0,0,0,.2,0,.4,0,.2,0,.4,0,.6v.8c0,1-.3,1.7-.8,2Z"/><path d="M193.9,22l-2.6-6c.2,0,.4-.1.5-.2,1.3-.5,2.1-1.5,2.1-3.2v-.2c0-1.7-.8-2.7-2.1-3.2-.7-.3-1.5-.4-2.5-.4h-6.1v13.2h2v-5.9h4s2.1,4.9,2.1,4.9l2,1h.5,0ZM190.8,15c-.4.3-.9.4-1.5.4h-4.1v-5.6s4.2,0,4.2,0c.3,0,.6,0,.9.1h.2c.3.2.6.4.7.7.1.2.2.4.3.7,0,0,0,.2,0,.4,0,.2,0,.4,0,.6v.8c0,1-.3,1.7-.8,2Z"/></svg></span></div></header>
+
+<style>
+.inp h2{font-size:17px}
+.grp+.grp{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.hrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.btn{min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px}
+.btn:hover{border-color:var(--teal)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.step button{width:40px;height:40px;border:0;background:none;cursor:pointer;font-size:20px}
+.step span{min-width:2.2em;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.small{font-size:13px;color:var(--mute);margin:6px 0 0}
+.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;margin-top:6px}
+.drow{display:grid;grid-template-columns:50px minmax(0,1fr) 50px 58px;gap:6px;align-items:center;padding:3px 0;border-top:1px solid var(--line)}
+.drow.hd{border:0;padding:6px 0 2px;font-size:13px;color:var(--mute)}
+.drow.hd span:nth-child(n+3){text-align:right}
+.drow.on{background:color-mix(in srgb,var(--teal) 8%,transparent)}
+.dial{width:50px;height:29px;touch-action:none;cursor:grab}
+.dname{border:1px solid transparent;background:transparent;border-radius:6px;padding:4px 2px;font-size:15px;font-weight:500;width:100%}
+.dname:hover,.dname:focus{border-color:var(--line);background:var(--bg)}
+.num{width:100%;font-size:16px;padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);text-align:right;font-variant-numeric:tabular-nums}
+.field{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:8px;font-size:15px}
+.box{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 8px;color:var(--mute)}
+.box input{border:0;background:transparent;font-size:16px;padding:6px 0;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 16px 6px 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg);cursor:pointer;font-weight:600;font-size:15px}
+.switch i{position:relative;width:44px;height:26px;border-radius:13px;background:var(--line);transition:background .15s}
+.switch i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.switch[aria-checked=true] i{background:var(--coral)}
+.switch[aria-checked=true] i::after{transform:translateX(18px)}
+.lever{margin-top:10px}
+.lever label{display:flex;justify-content:space-between;gap:12px;font-weight:500;font-size:15px}
+.lever output{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+input[type=range]{width:100%;height:30px;margin:2px 0 0;accent-color:var(--coral);background:transparent}
+[hidden]{display:none!important}
+@media(min-width:1101px){#depts{grid-auto-flow:column;grid-template-rows:repeat(var(--rows,5),auto)}}
+@media(max-width:1100px){.dgrid{grid-template-columns:minmax(0,1fr)}.dgrid .hd2{display:none}}
+@media(max-width:860px){.inp .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+.dock{display:none}
+@media(max-width:860px){.dock{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));font-size:14px;font-weight:500;border-top:1px solid var(--line)}.dock b{color:var(--opc)}body{padding-bottom:64px}}
+.head{padding-block:clamp(18px,2.4vw,28px) 4px}
+.head h1{font-size:clamp(30px,3.4vw,44px);max-width:26ch}
+.sub{font-size:clamp(17px,1.6vw,20px);line-height:1.45;margin:12px 0 0;max-width:64ch;color:var(--mute)}
+.sub b{color:var(--ink);font-weight:600}
+.eq{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;margin-top:18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.card{padding:16px 18px 16px 0}
+.card+.op+.card{padding-left:18px}
+.card .l{display:block;font-weight:500;font-size:15px}
+.card b{display:block;font:600 clamp(30px,3.6vw,46px)/1.1 "Inter Tight",sans-serif;letter-spacing:-.02em;margin:6px 0 4px;white-space:normal}
+.card b small{white-space:nowrap}
+.card b small{font:500 15px Inter,sans-serif;color:var(--mute);letter-spacing:0}
+.card span:not(.l){display:block;font-size:13px;line-height:1.4;color:var(--mute)}
+/* label, number and note share rows across the three cards, so numbers line up whatever wraps */
+.eq{grid-template-rows:auto auto auto}
+.eq>.card{display:grid;grid-row:1/span 3;grid-template-rows:subgrid;align-content:start}
+.eq>.card .l{align-self:start}
+.eq>.card b{align-self:end}
+.eq>.card span:not(.l){align-self:start}
+.eq>.op{grid-row:2}
+.eq>:nth-child(1){grid-column:1}.eq>:nth-child(2){grid-column:2}.eq>:nth-child(3){grid-column:3}.eq>:nth-child(4){grid-column:4}.eq>:nth-child(5){grid-column:5}
+@media(max-width:760px){.eq{grid-template-rows:none}.eq>*{grid-column:1!important;grid-row:auto!important}.eq>.card{display:block}}
+.alw{margin-top:6px}
+.aiw{margin-top:6px}
+.aihead{min-height:58px}
+.switch.ai[aria-checked=true] i{background:var(--aic)}
+.aictl{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 18px;align-items:start}
+.ctlx{display:grid;gap:2px;font-size:13px;color:var(--mute)}
+.ctlx>span:first-child{display:flex;justify-content:space-between;gap:8px}
+.ctlx output{font:600 15px/1 "Inter Tight",sans-serif;color:var(--aic)}
+.ctlx input[type=range]{height:26px;margin:0;accent-color:var(--aic)}
+.ctlx .ends{display:flex;justify-content:space-between;font-size:11.5px;margin-top:-4px}
+.ctlx .box{width:100%;max-width:160px}.ctlx .box input{width:100%}
+.aisum{margin:8px 0 0;font-size:15px;color:var(--mute)}
+.aisum b{color:var(--aic);font-weight:600}
+.eq3{margin-top:8px;border-top:2px solid var(--aic)}
+.eq3>.card{padding-block:6px 8px}
+.aiw{container-type:inline-size}
+.eq.eq5{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr)}
+.eq5>:nth-child(6){grid-column:6}.eq5>:nth-child(7){grid-column:7}.eq5>:nth-child(8){grid-column:8}.eq5>:nth-child(9){grid-column:9}
+.out .eq.eq5 .card b{font-size:clamp(22px,1.9vw,32px);white-space:nowrap}
+.eq5 .card b small{display:block;white-space:nowrap;font-size:13px;line-height:1.3;margin-top:1px}
+.eq5 .op{font-size:clamp(26px,2.4vw,36px);min-width:10px}
+.eq5 .card+.op+.card{padding-left:12px}
+@container (max-width:680px){.eq.eq5{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.eq5>*{grid-column:1!important;grid-row:auto!important}.eq5>.card{display:block}.eq5 .card+.op+.card{padding-left:0}.eq5 .op:empty{display:none}.eq5 .card{padding:8px 0}}
+.eq>.card.stk{display:block;padding-left:18px;padding-top:4px}
+.eq>.card.stk.net{border-top:1px solid var(--line);margin-top:4px;padding-top:8px}
+.eq>.op[style]{align-self:end;padding-bottom:24px}
+@media(max-width:760px){.eq>.card.stk{padding-left:0}}
+/* when the number columns get narrow, every "per year" drops below its figure, so figures stay level */
+.head{container-type:inline-size}
+@container (max-width:760px){.card b small{display:block;margin-top:2px}}
+.card.net .l{font-weight:600;color:var(--aic)}
+.aisum.both b{color:var(--alc)}
+@media(max-width:760px){.eq.eq5{grid-template-columns:minmax(0,1fr)}.eq5 .card+.op+.card{padding-left:0}.eq .op:empty{display:none}}
+.eq .op:empty{min-width:10px}
+.card.aix b{color:var(--aic)}
+@media(max-width:900px){.aictl{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.aihead{flex-wrap:wrap;align-items:flex-start}.aictl,.aihead .hint{flex-basis:100%}}
+.alhead{display:flex;flex-wrap:nowrap;align-items:center;gap:8px 16px;min-height:48px}
+.alhead>.switch{flex:none}
+@media(max-width:760px){.alhead{flex-wrap:wrap;align-items:flex-start}.alsl,.alhead .hint{flex-basis:100%}.alsl span{display:none}}
+.alhead .hint,.alsl{min-width:0}
+.alhead .hint{font-size:14px;color:var(--mute)}
+.switch.al[aria-checked=true] i{background:var(--alc)}
+.alsl{display:flex;flex-wrap:nowrap;align-items:center;gap:4px 12px;flex:1}
+.alsl input{flex:1 1 160px;max-width:300px;accent-color:var(--alc)}
+.alsl output{font:600 20px/1 "Inter Tight",sans-serif;color:var(--alc);min-width:2.8em}
+.alsl span{font-size:14px;color:var(--mute);line-height:1.25}
+.eq2{margin-top:10px;border-top:2px solid var(--alc)}
+.eq2>.card{padding-block:6px 8px}
+
+.card.alx b{color:var(--alc)}
+.card.alx span:not(.l){color:var(--mute);font-weight:400}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute);margin:2px 0 4px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend:empty{display:none}
+.sect{margin:14px 0 0;font-size:15px;font-weight:600;color:var(--opc)}
+.sect i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.sect+.eq{margin-top:8px}
+.sect+.alhead{min-height:40px}
+.sect.al{color:var(--alc)}
+.legend b{font-weight:600}
+.cnote{margin-top:0}
+.card.opx b{color:var(--opc)}
+.card.ppx b{color:var(--ppc)}
+.card.tot b{color:var(--opc)}
+.op{font:300 clamp(36px,4vw,56px)/1 "Inter Tight",sans-serif;color:var(--mute);align-self:center;padding:0 6px}
+.alg{margin-top:18px;border-left:4px solid var(--teal);background:color-mix(in srgb,var(--teal) 7%,transparent);padding:14px 18px;display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:10px 24px;align-items:center}
+.alg h3{font:600 clamp(18px,1.8vw,22px)/1.25 "Inter Tight",sans-serif;margin:0;color:var(--teal);text-wrap:balance}
+.alg p{margin:0;font-size:14px;color:var(--mute)}
+.alg div b{display:block;font:600 clamp(20px,2vw,26px)/1.15 "Inter Tight",sans-serif;color:var(--teal);white-space:nowrap}
+.alg div b small{font:500 13px Inter,sans-serif;color:var(--mute)}
+.alg div span{display:block;font-size:13px;color:var(--mute)}
+.alg:empty{display:none}
+@media(max-width:860px){.alg{grid-template-columns:repeat(3,minmax(0,1fr))}.alg>:first-child{grid-column:1/-1}}
+@media(max-width:520px){.alg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.eq{grid-template-columns:minmax(0,1fr)}.card,.card+.op+.card{padding:12px 0}.op{padding:0;line-height:.8}}
+</style><style>
+.aiout{padding-block:26px 4px}
+.aif{font:600 clamp(24px,2.8vw,34px)/1.12 "Inter Tight",sans-serif;letter-spacing:-.02em;margin:0;text-wrap:balance;max-width:30ch}
+.tag{display:inline-block;font:600 13px/1 Inter,sans-serif;color:var(--coral);border:1px solid currentColor;border-radius:999px;padding:5px 10px;margin-bottom:10px}
+.scroll{overflow-x:auto;margin-top:18px}
+.cmp{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.cmp th,.cmp td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+.cmp th:first-child,.cmp td:first-child{text-align:left;padding-left:0}
+.cmp thead th{font:600 clamp(16px,1.6vw,20px)/1.2 "Inter Tight",sans-serif;border-bottom:2px solid var(--ink);vertical-align:bottom}
+.cmp thead th span{display:block;font:400 13px/1.3 Inter,sans-serif;color:var(--mute);margin-top:3px}
+.cmp td{font:500 clamp(17px,1.7vw,22px)/1.2 "Inter Tight",sans-serif;white-space:nowrap}
+.cmp td:first-child{font:500 15px/1.35 Inter,sans-serif;white-space:normal}
+.cmp td:first-child span:not(.opn){display:block;font-size:13px;color:var(--mute);font-weight:400}
+.cmp td small{display:block;font:400 13px/1.3 Inter,sans-serif;color:var(--mute);margin-top:2px}
+.cmp .g{color:var(--gray)}.cmp .k{color:var(--coral)}.cmp .t{color:var(--teal)}
+.cmp col.rec{background:color-mix(in srgb,var(--teal) 7%,transparent)}
+.cmp tr.tot td{font-weight:600;border-bottom:2px solid var(--line)}
+.cmp tr.key td{font-weight:600}
+.cmp .opn{display:inline-block;width:1.15em;color:var(--mute);font:600 19px/1 "Inter Tight",sans-serif}
+.why{font-size:15px;color:var(--mute);margin:12px 0 0;max-width:80ch}
+@media(max-width:620px){.cmp th,.cmp td{padding:10px 5px}.cmp td:first-child span:not(.opn),.cmp thead th span,.cmp td small{display:none}.cmp td{font-size:15px}.cmp td:first-child{font-size:13px}.cmp thead th{font-size:14px}}
+</style><style>
+.pic{padding-block:28px 8px;border-top:1px solid var(--line);margin-top:28px}
+.pic .hrow{align-items:baseline}
+.pic h2{font-size:clamp(20px,2.2vw,26px)}
+.cap{margin:6px 0 8px;color:var(--mute);font-size:15px;max-width:80ch}
+#main{width:100%;min-height:120px}
+#main svg{display:block;width:100%}
+#main text{stroke:none!important}
+#main.focus .seg{opacity:.22}
+#main.focus .seg.on{opacity:1}
+</style><style>
+.notes{padding-block:20px 48px;border-top:1px solid var(--line);margin-top:24px}
+.notes summary{cursor:pointer;font:600 18px/1.3 "Inter Tight",sans-serif;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}
+.notes summary::-webkit-details-marker{display:none}
+.notes summary::before{content:"+";display:inline-grid;place-items:center;width:26px;height:26px;border:1px solid var(--line);border-radius:50%;font-weight:400;color:var(--mute)}
+.notes details[open] summary::before{content:"−"}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:14px 28px;margin-top:8px}
+.how div{font-size:15px}
+.how b{display:block;font-weight:600;margin-bottom:2px}
+.how p{margin:0;color:var(--mute)}
+</style>
+<style>
+/* single-screen app layout on wide screens: inputs left, results right */
+.top .wrap{min-height:46px}
+.app{display:grid;grid-template-columns:400px minmax(0,1fr);gap:28px;max-width:1600px;margin:0 auto;padding:10px max(16px,2.5vw) 10px}
+.inp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 16px 12px;align-self:start}
+.inp .dgrid{grid-template-columns:minmax(0,1fr)!important}
+.inp .hd2{display:none}
+#depts{grid-auto-flow:row!important}
+.out{min-width:0;display:flex;flex-direction:column}
+.out .head{padding:2px 0 0}
+.out .head h1{font-size:clamp(26px,2.5vw,36px);max-width:none}
+.out .sub{font-size:16px;margin-top:6px}
+.out .eq{margin-top:12px}
+.out .card{padding-block:8px}
+.out .card b{font-size:clamp(26px,2.6vw,36px);margin:2px 0}
+.out .op{font-size:clamp(30px,3vw,44px)}
+.out .pic{padding:12px 0 0;margin-top:12px;border-top:0;flex:1;display:flex;flex-direction:column;min-height:0}
+.out .pic h2{font-size:18px}
+.out .cap{margin:2px 0 4px;font-size:14px}
+.out #main{min-height:190px}
+.out .aiout{padding-top:18px}
+.inp .hrow{flex-direction:column;align-items:flex-start;gap:6px}
+.inp .tools .btn{min-height:34px;padding:3px 10px;font-size:13px}
+.inp .step button{width:34px;height:34px;font-size:18px}
+.inp .drow{padding:1px 0}
+.inp .num{padding:4px;line-height:1.25}
+.inp .dname{padding:3px 2px;line-height:1.25}
+.inp .small{margin-top:4px}
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 12px;align-items:end}
+.cgrid .field{grid-template-columns:minmax(0,1fr);gap:4px;font-size:13px;margin-top:6px}
+/* three sections in the input box, separated evenly */
+.cotop{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.cotop h2{margin-bottom:6px}
+.cotop .cgrid .field{margin-top:0}
+.cobox{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.drow.tot{border-top:2px solid var(--line);font-weight:600;font-size:15px;padding-top:4px}
+.drow.tot label{padding-left:2px}
+.calc{display:grid;gap:4px;margin:0;font-size:14px;color:var(--mute)}
+.calc span{display:flex;justify-content:space-between;gap:12px}
+.calc b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;margin-left:4px}
+.cgrid .box{width:100%}.cgrid .box input{width:100%!important;min-width:0}
+.stepbox{padding:0;gap:3px}
+.stepbox>span{font-size:16px;color:var(--ink);padding-right:4px}
+.sb{flex:none;width:32px;height:38px;border:0;background:transparent;color:var(--ink);font-size:18px;cursor:pointer;border-radius:6px}
+.sb:hover{background:var(--panel)}
+.sb:first-child{border-right:1px solid var(--line);border-radius:6px 0 0 6px}
+.sb:last-child{border-left:1px solid var(--line);border-radius:0 6px 6px 0}
+@media(min-width:1001px){.inp{align-self:start;position:sticky;top:12px;height:calc(100svh - 66px);display:flex;flex-direction:column;max-height:calc(100svh - 66px);overflow:auto}.inp .cobox{margin-top:auto}}
+@media(max-width:1000px){.app{grid-template-columns:minmax(0,1fr);gap:16px}}
+
+/* header: page title on the left edge of the inputs, wordmark on the right edge of the results */
+.top .wrap{max-width:1600px;padding-inline:max(16px,2.5vw)}
+.top .ttl{margin:0;font-size:20px;line-height:1.2;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+
+/* inputs: Contour Grey panel with white type. Quiet, Geist-style controls: no row rules, translucent fields
+   with a hairline ring, a soft hover on each department row, small muted column heads */
+.lcol .inp{background:#e1e2d6;color:#1f2120;border:0}
+.lcol .inp .inhead{font-size:22px;line-height:1.2;font-weight:600;margin:4px 0 16px;color:#1f2120;text-wrap:balance}
+.lcol .inp .lbl{margin:0 0 10px;font-size:11.5px;line-height:1.3;letter-spacing:.2em;text-transform:uppercase;font-weight:600;color:#1f2120}
+.lcol .inp .layers{border-bottom:0;padding:0;margin:0 0 20px}
+.lcol .inp .cotop{border-bottom:0;padding-bottom:0;margin-bottom:20px}
+.lcol .inp .cotop h3.lbl{margin-bottom:10px}
+.lcol .inp .small,.lcol .inp .field,.lcol .inp .drow.hd,.lcol .inp .calc{color:rgba(31,33,32,.74)}
+.lcol .inp .calc b,.lcol .inp .drow.tot,.lcol .inp .dname{color:#1f2120}
+.lcol .inp .box,.lcol .inp .num,.lcol .inp .step,.lcol .inp .btn,.lcol .inp .switch{background:#fff;border:1px solid rgba(31,33,32,.2);color:#1f2120}
+.lcol .inp .box input,.lcol .inp .stepbox>span,.lcol .inp .sb,.lcol .inp .step button,.lcol .inp .step span{color:#1f2120}
+.lcol .inp input::placeholder{color:rgba(31,33,32,.45)}
+.lcol .inp .sb{border-color:rgba(31,33,32,.2)!important}
+.lcol .inp .btn:hover,.lcol .inp .sb:hover,.lcol .inp .step button:hover,.lcol .inp .switch:hover{background:rgba(31,33,32,.06)}
+.lcol .inp .dname:hover,.lcol .inp .dname:focus{border-color:rgba(31,33,32,.2);background:#fff}
+
+.lcol .inp .switch[aria-checked=false] i{background:rgba(31,33,32,.28)}
+.lcol .inp .drow{border-top:0;border-radius:8px;padding:3px 4px}
+.lcol .inp #depts .drow:hover{background:rgba(31,33,32,.05)}
+.lcol .inp .drow.hd{padding:4px 4px 6px;font-size:12px}
+.lcol .inp .drow.hd span:nth-child(n+3){text-align:center}
+.lcol .inp .num{text-align:center}
+.lcol .inp .drow.tot{border-top:0;background:rgba(31,33,32,.07);margin-top:8px;padding:6px 4px}
+.lcol .inp .cobox{border-top:0;margin-top:16px!important;padding-top:0}
+.lcol .inp .cname{margin-bottom:10px;grid-template-columns:minmax(0,1fr);gap:4px;font-size:13px}
+.lcol .inp .cname .box{max-width:none}
+.lcol .inp .cname .box input{text-align:left}
+
+/* summary boxes under the inputs, one per section, in that section's colours */
+.sec.ai{--secc:var(--aitx);background:color-mix(in srgb,var(--aic) 14%,var(--bg));color:var(--aitx)}
+.sec.al{--secc:var(--alc);background:color-mix(in srgb,var(--alc) 9%,var(--bg));color:var(--alc)}
+.lcol .sbox{margin-top:16px}
+.sbox h1{font-size:clamp(22px,1.9vw,26px);line-height:1.2;margin:0;color:inherit}
+.sbox .sub{font-size:15px;line-height:1.5;margin:8px 0 0;color:inherit;max-width:none}
+.sbox .sline{font-size:17px;line-height:1.45;margin:0;font-weight:500}
+.sbox .pos,.sbox .neg{font-weight:700}
+.sbox .pos{color:var(--pos)}.sbox .neg{color:var(--neg)}
+
+/* a tick under the 0 position of the AI sliders */
+.rng{position:relative;display:block}
+.rng .tick{position:absolute;left:calc(10px + (100% - 20px) * var(--p));top:22px;width:1.5px;height:7px;background:currentColor;transform:translateX(-50%);pointer-events:none}
+
+
+@media(max-width:600px){.top .ttl{font-size:16px}.top .mark{font-size:12px;letter-spacing:.14em}}
+.lcol .inp .calc span{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline}
+
+/* focus: the field itself lights up (brighter hairline plus a soft halo), never a second box drawn inside it */
+.box,.num,.dname{transition:border-color .15s,box-shadow .15s,background-color .15s}
+.box input:focus,.box input:focus-visible,.num:focus,.num:focus-visible,.dname:focus,.dname:focus-visible{outline:none}
+.lcol .inp .box:focus-within,.lcol .inp .num:focus,.lcol .inp .dname:focus{border-color:#1f2120;box-shadow:0 0 0 3px rgba(31,33,32,.14);background:#fff}
+.lcol .inp button:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(31,33,32,.2)}
+.sec .box:focus-within{border-color:var(--secc);box-shadow:0 0 0 3px color-mix(in srgb,var(--secc) 22%,transparent)}
+.lcol .inp input:focus,.lcol .inp input:focus-visible{outline:none}
+.lcol .inp .cname .box{display:flex}.lcol .inp .cname .box input{flex:1 1 auto}
+.sec .box input:focus-visible{outline:none}
+.lcol .inp input[type=number]{-moz-appearance:textfield;appearance:textfield}
+.lcol .inp input[type=number]::-webkit-inner-spin-button,.lcol .inp input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+/* summaries: one row of cells under the chart, the width of the sections above */
+.sumw{container-type:inline-size;margin-top:16px}
+.sums{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px;align-items:stretch}
+.out .sums .sec{margin:0}
+.sums .sbox .sline{font-size:16px;line-height:1.5;font-weight:500;margin:0;color:inherit;max-width:none}
+.sums .sbox .sline+.sline{margin-top:8px}
+.sums .sbox .pos,.sums .sbox .neg{font-weight:700}
+@container (max-width:700px){.sums{grid-auto-flow:row;grid-auto-columns:auto}}
+.sums{grid-template-rows:auto 1fr}
+.sums .sbox{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:0}
+@container (max-width:700px){.sums{grid-template-rows:none}.sums .sbox{display:block;grid-row:auto}}
+.sums .sect{text-wrap:balance}
+/* export button: the one dark control in the inputs panel */
+.lcol .inp .expw{margin-top:18px}
+.lcol .inp .exp{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#1f2120;color:#fff;font:600 15px/1 Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .15s,box-shadow .15s}
+.lcol .inp .exp:hover{background:#000}
+.lcol .inp .exp:disabled{opacity:.72;cursor:progress}
+.lcol .inp .exp:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(31,33,32,.25)}
+.lcol .inp .expmsg{margin:8px 0 0;font-size:13px;line-height:1.4;color:#1f2120}
+.lcol .inp .expmsg:empty{display:none}
+/* how the model works: flowing columns, not a grid */
+.how{display:block;columns:3 18em;column-gap:40px;margin-top:12px}
+.how>div{margin:0 0 26px;font-size:15px;line-height:1.55;break-inside:avoid;page-break-inside:avoid}
+.how>div:last-child{margin-bottom:0}
+.how>div>b{display:block;font-weight:600;line-height:1.35;margin-bottom:6px;break-after:avoid;text-wrap:balance}
+.how p{margin:0;color:var(--mute);orphans:3;widows:3}
+.how p+p{margin-top:10px}
+/* call to action under the inputs: the brand's darkest field, so it reads as a separate invitation */
+.cta{margin-top:16px;padding:20px 16px 16px;border-radius:12px;background:#1f2120;color:#fff}
+.cta p{margin:0 0 16px;font-size:15px;line-height:1.55;color:rgba(255,255,255,.9)}
+.ctab{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;background:#ea5b2b;color:#1f2120;font:600 15px/1 Inter,system-ui,sans-serif;text-decoration:none;transition:background-color .15s,box-shadow .15s}
+.ctab:hover{background:#f0764c}
+.ctab:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(234,91,43,.45)}
+.ctab svg{transition:transform .15s}.ctab:hover svg{transform:translateX(2px)}
+/* one column: the invitation follows the results instead of sitting between inputs and outputs */
+@media(max-width:1000px){.lcol{display:contents}.app>.out{order:2}.app .cta{order:3;margin-top:0}}
+/* logo: the Meridian wordmark, drawn in the header's text color */
+.top .mark{display:block;line-height:0;flex:none}
+.top .mark svg{display:block;height:15px;width:auto}
+@media(max-width:600px){.top .mark svg{height:11px}}
+@media(max-width:380px){.top .mark svg{height:9.5px}}
+/* rules between the switches, the company and the departments */
+.lcol .inp .layers,.lcol .inp .cotop{border-bottom:1px solid rgba(31,33,32,.2);padding-bottom:22px;margin-bottom:22px}
+.lcol .inp .scn{margin:0 0 12px}
+</style>
+<div class="dock" id="dock" aria-hidden="true"></div>
+<div class="app">
+<div class="lcol">
+<aside class="inp" aria-label="Inputs">
+  <h2 class="inhead">Update These Numbers to Reflect Your Business</h2>
+  <h3 class="lbl">Scenarios</h3>
+  <p class="small scn">Toggle these to explore different alignment scenarios.</p>
+  <div class="layers"><button type="button" class="switch ai" id="aiOn" role="switch" aria-checked="false"><i></i><span>AI-powered teams</span></button><button type="button" class="switch al" id="alOn" role="switch" aria-checked="false"><i></i><span>Alignment effort</span></button></div>
+  <div class="cotop">
+    <h3 class="lbl">Company</h3>
+    <label class="field cname" for="cname">Company name<span class="box"><input type="text" id="cname" autocomplete="organization" placeholder="Your company"></span></label>
+    <div class="cgrid"><label class="field" for="rev">Annual revenue ($M)<span class="box stepbox"><button type="button" class="sb" data-k="rev" data-d="-1000000" aria-label="Decrease revenue by $1M">−</button>$<input type="text" inputmode="decimal" autocomplete="off" class="mill" id="rev"><button type="button" class="sb" data-k="rev" data-d="1000000" aria-label="Increase revenue by $1M">+</button></span></label>
+        <label class="field" for="cpp">Cost per employee, per year<span class="box stepbox"><button type="button" class="sb" data-k="cpp" data-d="-10000" aria-label="Decrease cost per employee by $10,000">−</button>$<input type="text" inputmode="numeric" autocomplete="off" class="money" data-k="cpp" id="cpp"><button type="button" class="sb" data-k="cpp" data-d="10000" aria-label="Increase cost per employee by $10,000">+</button></span></label></div>
+  </div>
+  <div class="hrow"><h3 class="lbl">Departments</h3>
+    <div class="tools"><span class="step"><button type="button" id="minus" aria-label="Remove a department">−</button><span id="count">10</span><button type="button" id="plus" aria-label="Add a department">+</button></span>
+    <button type="button" class="btn" id="rand">Randomize</button><button type="button" class="btn" id="reset">Reset Alignment</button></div></div>
+  <p class="small">Degrees means how misaligned the department is with the company strategy. 0° means perfect alignment, 90° means complete misalignment.</p>
+  <div class="dgrid"><div class="drow hd"><span></span><span>Department</span><span>Degrees</span><span>People</span></div></div>
+  <div class="dgrid" id="depts"></div>
+  <div class="drow tot"><span></span><label for="emp">Total employees</label><span></span><input class="num" type="text" inputmode="numeric" autocomplete="off" id="emp" aria-label="Total employees, split randomly across departments"></div>
+  <div class="cobox">
+    <p class="calc"><span>Revenue per employee <b id="rpeO">$250,000</b></span><span>Average misalignment, weighted by headcount <b id="avgO">16°</b></span></p>
+  </div>
+  <div class="expw" id="expw"><button type="button" class="exp" id="exp"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 3.5v9m0 0-3.5-3.5M10 12.5l3.5-3.5M4 14.5v2h12v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Export PDF report</span></button><p class="expmsg" id="expMsg" role="status" aria-live="polite"></p></div>
+</aside>
+<section class="cta" aria-label="Work with Flag &amp; Frontier">
+  <p>Flag &amp; Frontier is a strategic narrative advisory firm. We help CEOs and their leadership teams build alignment across the business so they can move faster, reduce costs, and pull ahead of competitors. To learn more about how we work, start a conversation with us.</p>
+  <a class="ctab" href="https://www.flagandfrontier.com/contact" target="_top">Start a conversation<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10h11m0 0-4.5-4.5M15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+</section>
+</div>
+<div class="out">
+<section class="head">
+  <div class="sec cs">
+  <p class="sect"><i style="background:var(--opc)"></i>Current state</p>
+  <div class="eq" id="eq"></div>
+  </div>
+  <div class="aiw" id="aiw">
+    <span id="aiHint" hidden></span>
+    <p class="aisum" id="aiSum" hidden></p>
+    <p class="sect ai" id="aiSect" hidden><i style="background:var(--aic)"></i>With AI-powered teams</p>
+    <div class="eq eq3" id="eq3" hidden>
+      <div class="aictl inl" id="aiCtl" hidden>
+        <label class="ctlx" for="ai"><span>Output per person <output id="aiO">+10%</output></span><span class="rng"><input type="range" id="ai" min="-10" max="30" step="1" value="10"><i class="tick" style="--p:.25" aria-hidden="true"></i></span></label>
+        <label class="ctlx" for="eff"><span>Effect on alignment <output id="effO">0%</output></span><span class="rng"><input type="range" id="eff" min="-50" max="50" step="5" value="0"><i class="tick" style="--p:.5" aria-hidden="true"></i></span><span class="ends"><span>Pulls teams apart</span><span>Pulls together</span></span></label>
+        <label class="ctlx" for="spend"><span>AI spend per employee, per month</span><span class="box">$<input type="text" inputmode="numeric" autocomplete="off" class="money" data-k="spend" id="spend"></span></label>
+      </div>
+    </div>
+  </div>
+  <div class="alw" id="alw">
+    <p class="sect al" id="alSect" hidden><i style="background:var(--alc)"></i><span id="alSectT">Alignment effort</span></p>
+    <div class="alhead" id="alRow" hidden>
+      <span id="alHint" hidden></span>
+      <div class="alsl" id="alSl" hidden><input type="range" id="align" min="0" max="100" step="5" value="50" aria-label="Alignment effort: share of each department's misalignment closed"><output id="alignO">50%</output><span id="alBasis">of each department's misalignment closed through alignment effort</span></div>
+    </div>
+    <div class="eq eq2" id="eq2" hidden></div>
+    <p class="aisum both" id="bothSum" hidden></p>
+  </div>
+</section>
+
+<section class="pic">
+  <p class="cap" id="cap">Each arrow is a department: its length is headcount, its angle is how misaligned the team is from the company strategy.</p>
+  <p class="legend" id="legend"></p>
+  <p class="legend cnote" id="chartNote" hidden></p>
+  <div id="main" aria-label="Arrow path for the company"></div>
+</section>
+<div class="sumw"><div class="sums" id="sums">
+<section class="sec cs sbox" aria-label="Current state summary">
+  <p class="sect">Current state</p>
+  <div class="sbody"><p class="sline" id="finding">Misalignment currently costs this company $6.00M a year.</p>
+  <p class="sline" id="sub"></p></div>
+</section>
+<section class="sec ai sbox" id="sumAI" aria-label="With AI-powered teams summary" hidden>
+  <p class="sect">With AI-powered teams</p>
+  <div class="sbody"><p class="sline" id="sumAIt"></p></div>
+</section>
+<section class="sec al sbox" id="sumAL" aria-label="Alignment effort summary" hidden>
+  <p class="sect" id="sumALh">Alignment effort</p>
+  <div class="sbody"><p class="sline" id="sumALt"></p></div>
+</section>
+</div></div>
+</div>
+</div>
+
+<section class="wrap notes"><details><summary>How the model works</summary><div class="how">
+  <div><b>Each arrow is a department</b><p>Each arrow represents a department in your company. The length of each arrow is how much work the team gets done (number of people times the output of each person). The angle of the arrow is where things get interesting. An arrow pointed to the right (0°) means that team’s efforts are completely aligned with the company strategy. But if the arrow points straight up (90°), the team is working in the wrong direction. You can adjust the arrow for each department to estimate how aligned they are now.</p></div>
+  <div><b>The sequence of arrows is your company</b><p>Since each arrow represents a department in your company, stacking them together represents the efforts of your company as a whole. Ideally, every arrow (department) would point from left to right, signifying that every department was perfectly aligned with the company strategy. In reality, most departments will be misaligned to one degree or another.</p><p>The distance those arrows travel left to right represents revenue. A team that’s fully aligned will produce more revenue than a team that suffers from misalignment, for the same level of effort.</p></div>
+  <div><b>The shaded area is the cost of misalignment</b><p>When a department expends effort and it’s not aligned with your strategy, that comes with a cost. The team’s working on the wrong project, it’s spending time in unnecessary meetings, and trying to figure out what to do instead of doing it. That cost is represented by the shaded area. If everyone is fully aligned, the arrows point left to right, and the shaded area falls to zero. No company actually works that efficiently, but it’s an ideal state every company should work towards.</p></div>
+  <div><b>Opportunity cost is what you could have achieved if your company was fully aligned</b><p>Here’s how we measure it. First, we calculate how much revenue your company could achieve if there was no wasted effort (you can see this by changing every department’s degree of misalignment to zero). Then we calculate how much revenue you’re generating today, and subtract it. The difference is your opportunity cost. In the model, improving alignment always increases revenue and reduces opportunity cost.</p></div>
+  <div data-f="align"><b>What alignment effort does</b><p>This shows what would happen if you increased every department’s alignment with the company strategy by a certain amount. For example, if a department currently operates with 10 degrees of misalignment, 50% alignment effort would bring that down to 5 degrees. Setting alignment effort to 100% brings misalignment to zero for everyone. That’s your theoretical ideal operating state!</p></div>
+  <div data-f="ai"><b>AI output per person</b><p>This one is simple: it increases the amount of work done by each person. On the graph, the arrows for each department get longer, the higher this value is.</p></div>
+  <div data-f="ai"><b>AI effect on alignment</b><p>Depending on how your team uses AI, they may find themselves more or less aligned than before. Changing this setting shows you the effect this may have. If you’re not sure, just set it to zero.</p></div>
+  <div data-f="ai"><b>AI spend per employee</b><p>This is the direct cost of subscriptions to AI products or tokens.</p></div>
+  <div data-f="ai"><b>Value created is an estimate of how much your business improves in different scenarios</b><p>Some changes will increase costs (causing your business to lose value), while others help you reduce costs or make more money. The value created number is simply the sum of all these numbers. For example, if AI helps your team get more done, you should make more gross revenue, but the operational cost of misalignment will increase along with it. This number helps you see the big picture.</p></div>
+  <div data-f="ai"><b>Why costs can grow faster than revenue</b><p>If a company suffers from a high degree of misalignment, moving faster will increase revenue to a degree, but the cost of managing that misalignment will grow at an even faster rate. If that’s the situation you find yourself in, you must focus on alignment before you increase speed. For everyone else, alignment creates additional value on top of other gains.</p></div>
+</div></details></section>
+
+<script>
+{
+const RAD=Math.PI/180;
+const DEF=[["Sales",10,40],["Marketing",20,15],["Customer Success",10,20],["Customer Support",10,20],["Product",30,15],["Engineering",20,60],["Operations",20,10],["Finance",0,8],["People",10,6],["IT",10,6]];
+const EXTRA=["Legal","Data","Security","Design","Partnerships","RevOps"];
+// This view shows the cost of misalignment on its own. Set these to true to bring back the alignment-work and AI layers.
+const SHOW={align:true,ai:true};
+const aiOn=()=>SHOW.ai&&st.aiOn,alignOn=()=>SHOW.align&&st.alOn&&st.align>0;
+const fresh=()=>({v:5,aiOn:false,alOn:false,depts:DEF.map(([name,ang,mag])=>({name,ang,mag})),ai:10,eff:0,align:50,cpp:150000,rev:50000000,spend:100,name:""});
+const lim=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.max(a,Math.min(b,v)):d;};
+let st=fresh();
+try{const s=JSON.parse(localStorage.getItem("ff-misalign")||"null");
+  if(s&&(s.v===5||s.v===4)&&Array.isArray(s.depts)&&s.depts.length>=2){st=Object.assign(fresh(),s,{v:5});st.aiOn=!!s.aiOn;st.alOn=!!s.alOn;st.depts.forEach(d=>{d.ang=Math.round(lim(d.ang,0,90,0)/5)*5;d.mag=lim(d.mag,0,100000,5);});st.ai=lim(st.ai,-10,30,10);st.eff=lim(st.eff,-50,50,0);st.align=lim(st.align,0,100,50);st.cpp=lim(st.cpp,0,1e7,150000);if(s.rev==null&&s.rpe!=null)st.rev=+s.rpe*st.depts.reduce((t,d)=>t+d.mag,0);st.rev=lim(st.rev,0,1e12,50000000);delete st.rpe;st.spend=lim(st.spend,0,1e5,100);st.name=typeof s.name==="string"?s.name.slice(0,80):"";}}catch(e){}
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem("ff-misalign",JSON.stringify(st))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f0=n=>Math.round(n).toLocaleString("en-US");
+const hx=n=>s3(n)+"×";
+const sg=v=>Math.abs(v)<1e3?"$0":(v>0?"+":"−")+usd(Math.abs(v));
+const sgW=tag=>v=>{const t=sg(v);return t[0]==="+"||t[0]==="−"?`<${tag} class="${t[0]==="+"?"pos":"neg"}">${t}</${tag}>`:t;};
+const sgS=sgW("tspan"),sgH=v=>{const t=sg(v);return t[0]==="+"?`<span class="pos">${t}</span>`:t[0]==="−"?`<span class="neg">${t}</span>`:t;};
+// Dollar figures: three significant digits, in K below $1M and M above (e.g. $842K, $4.23M, $41.5M, $1,230M)
+const s3=v=>{const r=Number(v.toPrecision(3));return r>=100?f0(r):r>=10?r.toFixed(1):r.toFixed(2);};
+const usd=n=>{if(!isFinite(n))return"—";if(n<0)return"−"+usd(-n);if(n<.5)return"$0";const r=Number(n.toPrecision(3));
+  return r>=1e6?"$"+s3(r/1e6)+"M":r>=1e3?"$"+s3(r/1e3)+"K":"$"+s3(r);};
+const usd1=usd;
+const ct=n=>!isFinite(n)?"—":n<0?"−"+ct(-n):n<1?Math.round(n*100)+"¢":"$"+n.toFixed(2);
+const pc=n=>{if(!isFinite(n))return"—";const v=Math.abs(n*100);if(v<.001)return"0%";const r=Number(v.toPrecision(3));return(n<0?"−":"")+(r>=100?f0(r):r.toPrecision(3))+"%";};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- geometry ---------- */
+const vecs=(ang,mag)=>ang.map((a,i)=>[mag[i]*Math.cos(a*RAD),mag[i]*Math.sin(a*RAD)]);
+function path(v,o){const p=[[0,0]];let x=0,y=0;for(const i of o){x+=v[i][0];y+=v[i][1];p.push([x,y]);}return p;}
+// area between one arrow and the axis; dips below the axis count as cost
+function segArea(y0,dx,dy){const w=Math.abs(dx),y1=y0+dy;if(w<1e-12)return 0;if(y0*y1>=0)return w*(Math.abs(y0)+Math.abs(y1))/2;return w*(y0*y0+y1*y1)/(2*(Math.abs(y0)+Math.abs(y1)));}
+const area=p=>{let A=0;for(let i=1;i<p.length;i++)A+=segArea(p[i-1][1],p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return A;};
+const FACT=[1];for(let i=1;i<=20;i++)FACT[i]=FACT[i-1]*i;
+// Exact average area over all n! orders, and the exact best-case (lowest) area. Every arrow
+// starts at a height set only by which arrows came before it, so both are sums over subsets.
+function areas(v){
+  const n=v.length,N=1<<n,ys=new Float64Array(N),pc=new Uint8Array(N),dp=new Float64Array(N).fill(Infinity);
+  for(let S=1;S<N;S++){const b=31-Math.clz32(S&-S);ys[S]=ys[S&(S-1)]+v[b][1];pc[S]=pc[S&(S-1)]+1;}
+  let avg=0;dp[0]=0;
+  for(let S=0;S<N;S++){const w=FACT[pc[S]]*FACT[n-1-pc[S]]/FACT[n],y=ys[S],d=dp[S];
+    for(let j=0;j<n;j++){if(S&(1<<j))continue;const c=segArea(y,v[j][0],v[j][1]);avg+=w*c;const T=S|(1<<j);if(d+c<dp[T])dp[T]=d+c;}}
+  return{avg,min:dp[N-1]};
+}
+// One order to draw: its area matches the average in both panels. Starts from the last drawn
+// order so the picture stays steady while sliders move.
+let prev=null;
+function drawOrder(vs,tg){
+  const n=vs[0].length;let o=prev&&prev.length===n?prev.slice():[...Array(n).keys()];
+  const err=q=>Math.max(...vs.map((v,i)=>tg[i]>1e-9?Math.abs(area(path(v,q))/tg[i]-1):0));
+  let e=err(o),sd=97;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+  for(let it=0;it<6000&&e>.001;it++){const q=o.slice(),i=rnd()*n|0,j=rnd()*n|0;if(rnd()<.5)[q[i],q[j]]=[q[j],q[i]];else{const[x]=q.splice(i,1);q.splice(j,0,x);}const f=err(q);if(f<e){o=q;e=f;}}
+  prev=o;return{o,e};
+}
+
+/* ---------- model: three scenarios ---------- */
+let R=null;
+function compute(){
+  const k=1+st.ai/100,e=st.eff/100,mag=st.depts.map(x=>x.mag),L=mag.reduce((s,m)=>s+m,0);
+  // alignment work shrinks every angle by the same share (st.align %)
+  const g=st.align/100,angB=st.depts.map(x=>clamp(x.ang,0,90)),angA=angB.map(t=>clamp(t*(1-e),0,90)),angC=angA.map(t=>t*(1-g)),angD=angB.map(t=>t*(1-g));
+  // arrows are as long as the output each team produces, so less output means shorter arrows
+  const vB=vecs(angB,mag),vA=vecs(angA,mag.map(m=>m*k)),vC=vecs(angC,mag.map(m=>m*k)),vD=vecs(angD,mag);
+  const cB=areas(vB),cA=areas(vA),cC=areas(vC),cD=areas(vD);
+  // operational cost is time spent re-aligning: when AI lowers output, people still put in the same hours,
+  // so it is measured on arrows at full effort (today's length) rather than on the shorter output arrows
+  const cAop=k<1?areas(vecs(angA,mag)):cA,cCop=k<1?areas(vecs(angC,mag)):cC;
+  const{o}=drawOrder([vB,vA,vC,vD],[cB.avg,cA.avg,cC.avg,cD.avg]);
+  // revenue per employee = current revenue ÷ total employees; today's revenue is the current revenue entered
+  const pB=path(vB,o),O0=pB[pB.length-1][0],rate=O0>1e-9?st.rev/O0:NaN;
+  // shaded area per person = FTE spent re-aligning, valued at the cost per employee
+  const sc=(p,c,kk,ai,g,cop=c)=>{const O=p[p.length-1][0],sh=L>0?cop.avg/L/L:0,op=sh*L*st.cpp,rev=O*rate,left=Math.max(0,L*kk-O)*rate,spend=ai?L*st.spend*12:0;
+    return{p,o,g,L:L*kk,O,A:c.avg,min:c.min,sh,op,rev,left,tot:op+(isFinite(left)?left:0),spend};};
+  const b=sc(pB,cB,1,0,angB),a=sc(path(vA,o),cA,k,1,angA,cAop),c=sc(path(vC,o),cC,k,1,angC,cCop),d=sc(path(vD,o),cD,1,0,angD);
+  // working less cannot shrink the cost of misalignment: when AI lowers output, opportunity cost (like operational cost)
+  // is measured at full effort, so only a change in alignment can move it. Revenue still comes from the shorter arrows.
+  if(k<1)for(const[x,ang]of[[a,angA],[c,angC]]){const pe=path(vecs(ang,mag),o),gap=Math.max(0,L-pe[pe.length-1][0]);
+    x.left=gap*rate;x.L=x.O+gap;x.tot=x.op+(isFinite(x.left)?x.left:0);}
+  for(const x of[a,c])x.inc=(x.rev-b.rev)>1?(x.op-b.op+x.spend)/(x.rev-b.rev):NaN;
+  // full picture for AI: what the extra output is worth if every team were aligned (change in potential outcome),
+  // less the change in total cost of misalignment, less AI spend. Equals change in revenue − change in operational cost − AI spend.
+  for(const x of[a,c]){x.gross=(k-1)*L*rate;x.dmis=x.tot-b.tot;
+    x.net=(x.rev-b.rev)-x.dmis-x.spend;} // net = change in outcomes (revenue, as is) + gross change in costs + AI spend
+  R={b,a,c,d,k,o,L,rate};
+}
+
+/* ---------- layer 1: the cost of misalignment today ---------- */
+function layer1(){
+  const{b,L}=R,pay=L*st.cpp;
+  if(!(L>0)){$("finding").textContent="Add a department to start";$("sub").textContent="";$("eq").innerHTML="";return;}
+  const nm=st.name.trim()?esc(st.name.trim()):"this company";
+  if(b.A<1e-6){$("finding").innerHTML=`${nm[0].toUpperCase()+nm.slice(1)} is fully aligned, so misalignment costs nothing.`;$("sub").textContent="Every team points at the goal. Move any dial off 0° to see how quickly misalignment starts to cost money.";}
+  else{$("finding").innerHTML=`Misalignment currently costs ${nm} <span class="neg">${usd(b.tot)}</span> a year.`;
+    $("sub").innerHTML=`That comes from <span class="neg">${usd(b.op)}</span> of non-productive effort (time spent on work misaligned with the company strategy), and <span class="neg">${usd(b.left)}</span> of opportunity cost (revenue that could have been generated, but wasn't).`;}
+  // alignment work: second row of numbers in the same columns, with savings
+  const{d}=R,on=SHOW.align&&st.alOn;
+  $("alw").hidden=!SHOW.align;$("alw").classList.toggle("sec",on);$("alOn").setAttribute("aria-checked",on);$("alSl").hidden=!on;$("alHint").hidden=true;$("alRow").hidden=!on;$("eq2").hidden=!on;$("alSect").hidden=!on;$("alSectT").textContent=aiOn()?"Alignment effort, on top of AI":"Alignment effort";
+  if(on){const C2=(l,v,note,cls)=>`<div class="card alx ${cls||""}"><span class="l">${l}</span><b>${v} <small>per year</small></b><span>${note}</span></div>`;
+    // savings and captured revenue lead; the new cost levels are secondary
+    const f=aiOn()?R.a:b,t=aiOn()?R.c:d; // with AI on, alignment is measured against AI alone
+    $("eq2").innerHTML=C2("Savings in operational cost",sgH(f.op-t.op),`New cost: ${sgH(-t.op)} per year`)+`<div class="op" aria-hidden="true"></div>`+
+      C2("Opportunity captured",sgH(f.left-t.left),`New cost: ${sgH(-t.left)} per year`)+`<div class="op" aria-hidden="true">=</div>`+
+      C2("Additional value created",sgH(f.tot-t.tot),aiOn()&&isFinite(R.a.net)?`Total value created: ${sgH(R.a.net+(f.tot-t.tot))} per year`:`New total cost: ${sgH(-t.tot)} per year`);}
+  const both=false;$("bothSum").hidden=true;
+  if(both)$("bothSum").innerHTML=`With AI and alignment work together, the company comes out <b>${usd(Math.abs(R.c.net))}</b> per year ${R.c.net>=0?"ahead of":"behind"} today, after AI spend.`;
+  $("alBasis").textContent="of each department's misalignment closed through alignment effort";
+  $("dock").innerHTML=`<span>Misalignment costs <b>${usd(b.tot)}</b> per year</span>`+(aiOn()&&isFinite(R.a.net)?`<span>${R.a.net>=0?"Value created with AI-powered teams":"Value lost with AI-powered teams"} <b>${usd(Math.abs(R.a.net))}</b> per year</span>`:"")+(alignOn()&&b.A>1e-6?`<span>Alignment effort saves ${usd(aiOn()?R.a.tot-R.c.tot:b.tot-R.d.tot)} per year</span>`:"");
+  const C=(l,v,note,cls)=>`<div class="card ${cls||""}"><span class="l">${l}</span><b>${v} <small>per year</small></b><span>${note}</span></div>`;
+  $("eq").innerHTML=C("Operational cost",sgH(-b.op),`${pc(pay>0?b.op/pay:NaN)} of payroll on misaligned work`,"opx")+
+    `<div class="op" aria-hidden="true"></div>`+C("Opportunity cost",sgH(-b.left),`${pc(b.rev>0?b.left/b.rev:NaN)} of unrealized revenue`,"ppx")+
+    `<div class="op" aria-hidden="true">=</div>`+C("Total value lost",sgH(-b.tot),"","tot");
+}
+
+/* ---------- layer 2: what AI does to those numbers ---------- */
+function layer2(){
+  const on=aiOn(),{b,a}=R;
+  $("aiw").hidden=!SHOW.ai;$("aiw").classList.toggle("sec",on);$("aiOn").setAttribute("aria-checked",on);$("aiCtl").hidden=!on;$("aiHint").hidden=true;$("aiSum").hidden=true;$("eq3").hidden=!on;$("aiSect").hidden=!on;
+  if(!on)return;
+    $("aiSum").innerHTML=`With AI, revenue is <b>${usd(a.rev)}</b> per year (${Math.abs(a.rev-b.rev)<5e4?"same as today":sgH(a.rev-b.rev)+" vs today"}).`;
+  const C3=(l,v,note,cls)=>`<div class="card aix ${cls||""}"><span class="l">${l}</span><b>${v} <small>per year</small></b><span>${note}</span></div>`;
+  const O=(t,pos)=>`<div class="op" aria-hidden="true"${pos?` style="${pos}"`:""}>${t}</div>`,nw=v=>`New cost: ${sgH(-v)} per year`;
+  // stacked under the third column: one line of a running sum each
+  const S=(l,v,note,cls,row)=>`<div class="card aix stk ${cls||""}" style="grid-column:5;grid-row:${row}"><span class="l">${l}</span><b>${v} <small>per year</small></b><span>${note}</span></div>`;
+  // first row mirrors the current state: change in each cost (vs today), summed into the gross change in costs.
+  // opportunity cost with AI is measured against AI's own fully aligned potential.
+  // below it: + change in outcomes + AI spend = net gain from AI
+  const dRev=a.rev-b.rev,net=a.net;
+  const ch=(what,v,pre="")=>Math.abs(v)<1e3?`${pre}${pre?"change":"Change"} in ${what}`:v<0?`${pre}${pre?"increase":"Increase"} in ${what}`:`${pre}${pre?"savings":"Savings"} in ${what}`;
+ // gross change in costs + change in outcomes + AI spend
+  const e3=$("eq3");[...e3.children].forEach(n=>{if(n.id!=="aiCtl")n.remove();});e3.insertAdjacentHTML("afterbegin",
+    C3(ch("operational cost",b.op-a.op),sgH(b.op-a.op),nw(a.op))+O("")+
+    C3(Math.abs(b.left-a.left)<1e3?"Change in opportunity cost":b.left-a.left<0?"Opportunity cost increase":"Opportunity cost recovered",sgH(b.left-a.left),nw(a.left))+O("=")+
+    C3(ch("costs",-a.dmis,"Gross "),sgH(-a.dmis),`New total cost: ${sgH(-a.tot)} per year`)+
+    S("Change in outcomes",isFinite(dRev)?sgH(dRev):"—","Actual change in revenue vs today","",4)+
+    S("AI spend",sgH(-a.spend),"","",5)+
+    O("=","grid-column:4;grid-row:6")+
+    S(!(net<0)?"Value created":"Value lost",isFinite(net)?sgH(net):"—","","net",6));
+}
+
+/* ---------- picture: today, plus the AI paths when the AI layer is on ---------- */
+const box=$("main");let lastW=0,lastH=0,hot=-1;
+function drawMain(opt){
+  const W=opt?opt.W:box.clientWidth;if(!W||!R)return;if(!opt)lastW=W;
+  const all=[{s:R.b,c:"var(--teal)",f:"var(--tfill)",t:"Today",k:1},{s:R.a,c:"var(--coral)",f:"var(--cfill)",t:"With AI",k:R.k},{s:R.c,c:"var(--teal)",f:"var(--tfill)",t:"With AI + alignment",k:R.k}];
+  // one chart: today's path, with the AI path underneath and the aligned path on top when switched on
+  const P=all.slice(0,1),aiP=aiOn()?R.a:null,ov=alignOn()?(aiOn()?R.c:R.d):null,alT=aiOn()?"With AI + alignment effort":"With alignment effort";
+  const lg=(c,t)=>`<span><i style="background:${c}"></i>${t}</span>`;
+  $("cap").hidden=!!(ov||aiP);
+  $("legend").innerHTML=ov||aiP?lg("var(--opc)","Current state")+(aiP?lg("var(--aic)","AI-powered teams"):"")+(ov?lg("var(--alc)",aiOn()?"AI + alignment effort":"Alignment effort"):""):"";
+  Object.assign(P[0],{c:"var(--opc)",f:"var(--ofill)"});
+  let x0=0,x1=0;for(const q of P){for(const pt of q.s.p){x0=Math.min(x0,pt[0]);x1=Math.max(x1,pt[0]);}x1=Math.max(x1,q.s.L);}
+  for(const z of[ov,aiP])if(z){for(const pt of z.p)x1=Math.max(x1,pt[0]);x1=Math.max(x1,z.L);}
+  // vertical span covers every path drawn (today, AI, aligned), so a taller AI path is never cut off
+  const sp=P.map(q=>{let t=0,b=0;for(const z of[q.s,aiP,ov])if(z)for(const pt of z.p){t=Math.max(t,pt[1]);b=Math.min(b,pt[1]);}return[t,b];});
+  const single=P.length===1,wideLab=!opt&&single&&W>=900&&innerWidth<=1000,padR=wideLab?270:18,avail=opt?0:innerWidth>1000?Math.max(240,innerHeight-(box.getBoundingClientRect().top+scrollY)-14,(aiOn()||alignOn())?innerHeight*.6:0):0;
+  const nar=W<560,pad=18,head=single?(wideLab?12:58):nar?52:34,foot=50+24*((aiOn()?1:0)+(alignOn()?1:0)),minP=20,maxH=opt?opt.H:avail>150?avail:aiOn()?Math.max(420,Math.min(760,innerHeight*.8)):Math.max(300,Math.min(560,innerHeight*.65)),ys=sp.reduce((a,[t,b])=>a+t-b,0);
+  const n=P.length,fixed=n*(head+foot)+16;let s=(W-pad-padR)/((x1-x0)||1);
+  if(ys>0&&s*ys+fixed+n*minP>maxH)s=Math.max(1e-4,(maxH-fixed-n*minP)/ys);
+  const sx=s,X=x=>pad+(x-x0)*sx;let y=4,out="";
+  P.forEach((q,n)=>{
+    const[t,b]=sp[n],ph=Math.max(minP,(t-b)*s),top=y+head,base=top+t*s+(ph-(t-b)*s)/2,Y=v=>base-v*s,p=q.s.p,o=q.s.o;
+    const lab=`Shaded area ${usd(q.s.op)} per year`;
+    if(!single)out+=`<text x="${pad}" y="${y+20}" font-size="15"><tspan font-weight="600" fill="${q.c}">${q.t}</tspan>${nar?`<tspan x="${pad}" dy="19" fill="var(--mute)">${lab}</tspan>`:`<tspan fill="var(--mute)"> · s${lab.slice(1)}</tspan>`}</text>`;
+    const fillOf=(v,f,o)=>`<polygon points="${X(v[0][0])},${base} ${v.map(pt=>X(pt[0])+","+Y(pt[1])).join(" ")} ${X(v[v.length-1][0])},${base}" fill="${f}" fill-opacity="${o}"/>`;
+    if(aiP)out+=fillOf(aiP.p,"var(--aishade)",.2);
+    out+=fillOf(p,q.c,.16);
+    if(single&&ov)out+=fillOf(ov.p,"var(--alshade)",.5);
+    out+=`<line x1="${X(0)}" x2="${X(q.s.L)}" y1="${base}" y2="${base}" stroke="${q.c}" stroke-width="2.5" stroke-dasharray="2 5"/>`;
+    if(aiP&&aiP.L>q.s.L)out+=`<line x1="${X(q.s.L)}" x2="${X(aiP.L)}" y1="${base}" y2="${base}" stroke="var(--aic)" stroke-width="2.5" stroke-dasharray="2 5"/>`;
+    let c=0;for(const i of o){c+=st.depts[i].mag*q.k;const cx=X(c);out+=`<polygon points="${cx-7},${base-4.5} ${cx},${base} ${cx-7},${base+4.5}" fill="${q.c}"/>`;}
+    const by=base+Math.max(-b*s,(ph-(t-b)*s)/2)+28,ex=X(q.s.O);
+    out+=`<line x1="${ex}" x2="${ex}" y1="${Math.min(Y(p[p.length-1][1]),base)}" y2="${by+6}" stroke="var(--mute)" stroke-width="1"/>`;
+    const arrows=(z,col)=>{const v=z.p,ox=X(z.O);let r=`<line x1="${ox}" x2="${ox}" y1="${Y(v[v.length-1][1])}" y2="${base}" stroke="${col}" stroke-width="1"/>`;
+      for(let i=1;i<v.length;i++){const ax=X(v[i-1][0]),ay=Y(v[i-1][1]),bx=X(v[i][0]),by2=Y(v[i][1]),dx=bx-ax,dy=by2-ay,len=Math.hypot(dx,dy);if(len<.5)continue;
+        const ux=dx/len,uy=dy/len,hl=Math.min(11,len*.5),hw=hl*.55,sx2=bx-ux*hl*.75,sy=by2-uy*hl*.75;
+        r+=`<line x1="${ax}" y1="${ay}" x2="${sx2}" y2="${sy}" stroke="${col}" stroke-width="3" stroke-linecap="round"/><polygon points="${bx},${by2} ${bx-ux*hl-uy*hw},${by2-uy*hl+ux*hw} ${sx2},${sy} ${bx-ux*hl+uy*hw},${by2-uy*hl-ux*hw}" fill="${col}"/>`;}return r;};
+    if(aiP)out+=arrows(aiP,"var(--aic)");
+    if(single&&ov){const v=ov.p,ox=X(ov.O);out+=`<line x1="${ox}" x2="${ox}" y1="${Y(v[v.length-1][1])}" y2="${base}" stroke="var(--alc)" stroke-width="1"/>`;
+      for(let i=1;i<v.length;i++){const ax=X(v[i-1][0]),ay=Y(v[i-1][1]),bx=X(v[i][0]),by2=Y(v[i][1]),dx=bx-ax,dy=by2-ay,len=Math.hypot(dx,dy);if(len<.5)continue;
+        const ux=dx/len,uy=dy/len,hl=Math.min(11,len*.5),hw=hl*.55,sx2=bx-ux*hl*.75,sy=by2-uy*hl*.75;
+        out+=`<line x1="${ax}" y1="${ay}" x2="${sx2}" y2="${sy}" stroke="var(--alc)" stroke-width="3" stroke-linecap="round"/><polygon points="${bx},${by2} ${bx-ux*hl-uy*hw},${by2-uy*hl+ux*hw} ${sx2},${sy} ${bx-ux*hl+uy*hw},${by2-uy*hl-ux*hw}" fill="var(--alc)"/>`;}}
+    for(let i=1;i<p.length;i++){
+      const d=o[i-1],ax=X(p[i-1][0]),ay=Y(p[i-1][1]),bx=X(p[i][0]),by2=Y(p[i][1]),dx=bx-ax,dy=by2-ay,len=Math.hypot(dx,dy);if(len<.5)continue;
+      const ux=dx/len,uy=dy/len,hl=Math.min(13,len*.5),hw=hl*.55,sx2=bx-ux*hl*.75,sy=by2-uy*hl*.75,dep=st.depts[d];
+      out+=`<g class="seg${hot===d?" on":""}" data-d="${d}"><title>${esc(dep.name)}: ${f0(dep.mag)} people, ${Math.round(q.s.g[d])}° off</title>`+
+        `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by2}" stroke="transparent" stroke-width="16"/>`+
+        `<line x1="${ax}" y1="${ay}" x2="${sx2}" y2="${sy}" stroke="${q.c}" stroke-width="3.5" stroke-linecap="round"/>`+
+        `<polygon points="${bx},${by2} ${bx-ux*hl-uy*hw},${by2-uy*hl+ux*hw} ${sx2},${sy} ${bx-ux*hl+uy*hw},${by2-uy*hl-ux*hw}" fill="${q.c}"/></g>`;
+    }
+    // a path that runs on top of today's (AI with no change, or alignment set very low) would be hidden under it:
+    // redraw it over today's line as a dashed line, so both stay visible
+    const same=z=>z&&z.p.length===p.length&&z.p.every((pt,i)=>Math.abs(X(pt[0])-X(p[i][0]))<2&&Math.abs(Y(pt[1])-Y(p[i][1]))<2);
+    for(const[z,col]of[[aiP,"var(--aic)"],[ov,"var(--alc)"]])if(same(z))
+      out+=`<polyline points="${z.p.map(pt=>X(pt[0])+","+Y(pt[1])).join(" ")}" fill="none" stroke="${col}" stroke-width="3.5" stroke-dasharray="9 9" stroke-linecap="butt" stroke-dashoffset="${col.includes("alc")?9:0}"/>`;
+    const br=(xa,xb,labs)=>{if(xb-xa<10)return"";const fit=w=>w.length*7.4+16,l=labs.find(t=>xb-xa>fit(t)+30)||"";
+      let r=`<line x1="${xa}" x2="${xa}" y1="${by-5}" y2="${by+5}" stroke="var(--mute)"/><polyline points="${xb-7},${by-4} ${xb},${by} ${xb-7},${by+4}" fill="none" stroke="var(--mute)"/>`;
+      if(l){const tw=fit(l),m=(xa+xb)/2;r+=`<line x1="${xa}" x2="${m-tw/2}" y1="${by}" y2="${by}" stroke="var(--mute)"/><line x1="${m+tw/2}" x2="${xb}" y1="${by}" y2="${by}" stroke="var(--mute)"/><text x="${m}" y="${by+4}" text-anchor="middle" font-size="11" letter-spacing="1.6" fill="var(--mute)">${l}</text>`;}
+      else r+=`<line x1="${xa}" x2="${xb}" y1="${by}" y2="${by}" stroke="var(--mute)"/>`;return r;};
+    if(single)out+=costLabels(q,X,Y,base,ex,y,wideLab,W,ov,aiP,alT);
+    // one row per state shown: its outcome as a bracket, then its opportunity cost as a bar, each on its own line so none overlap
+    const rows=[[q.s,"var(--opc)","CURRENT STATE"]];
+    if(single&&aiP)rows.push([aiP,"var(--aic)","WITH AI-POWERED TEAMS"]);
+    if(single&&ov)rows.push([ov,"var(--alc)",aiP?"AI + ALIGNMENT EFFORT":"WITH ALIGNMENT EFFORT"]);
+    const plain=t=>t.replace(/<[^>]+>/g,""),fit=t=>plain(t).length*8.1+24;
+    rows.forEach(([z,col,name],i)=>{const yy=by+i*24,xo=X(z.O),xl=X(z.L),rv=usd(z.rev),oc=sgS(-z.left);
+      if(i>0)out+=`<line x1="${xo}" x2="${xo}" y1="${base+3}" y2="${yy+6}" stroke="${col}" stroke-width="1" stroke-dasharray="2 3"/>`;
+      const xa=X(0),xb=xo-4,labs=[`${name}: OUTCOME ${rv} · OPPORTUNITY COST ${oc} PER YEAR`,`${name}: ${rv} OUTCOME · ${oc} OPP. COST PER YEAR`,`${rv} OUTCOME · ${oc} OPP. COST PER YEAR`,`${rv} · ${oc} PER YEAR`],l=labs.find(t=>xb-xa>fit(t)+30)||"";
+      out+=`<line x1="${xa}" x2="${xa}" y1="${yy-5}" y2="${yy+5}" stroke="${col}"/><polyline points="${xb-7},${yy-4} ${xb},${yy} ${xb-7},${yy+4}" fill="none" stroke="${col}"/>`;
+      if(l){const tw=fit(l),m=(xa+xb)/2;out+=`<line x1="${xa}" x2="${m-tw/2}" y1="${yy}" y2="${yy}" stroke="${col}"/><line x1="${m+tw/2}" x2="${xb}" y1="${yy}" y2="${yy}" stroke="${col}"/><text x="${m}" y="${yy+4}" text-anchor="middle" font-size="11" letter-spacing="1.4" font-weight="500" fill="${col==="var(--aic)"?"var(--aitx)":col}">${l}</text>`;}
+      else out+=`<line x1="${xa}" x2="${xb}" y1="${yy}" y2="${yy}" stroke="${col}"/>`;
+      if(xl-xo>=1)out+=`<line x1="${xo}" x2="${xl}" y1="${yy}" y2="${yy}" stroke="${col}" stroke-width="4"/><line x1="${xl}" x2="${xl}" y1="${yy-5}" y2="${yy+5}" stroke="${col}" stroke-width="1.5"/>`;});
+    y=by+rows.length*24+4;
+  });
+  const svgT=`<svg width="${W}" height="${Math.ceil(y)}" viewBox="0 0 ${W} ${Math.ceil(y)}" role="img">${out}</svg>`;
+  if(opt)return{svg:svgT,h:Math.ceil(y),miss:single?chartMiss.slice():[]};
+  box.innerHTML=svgT;
+  {const n=$("chartNote"),m=single?chartMiss:[];n.hidden=!m.length;n.innerHTML=m.map(([c,t,v])=>`<span style="color:${c==="var(--aic)"?"var(--aitx)":c}">${t} <b>${v}</b></span>`).join("");}
+  box.classList.toggle("focus",hot>=0);
+}
+new ResizeObserver(()=>{if(box.clientWidth!==lastW)drawMain();}).observe(box);
+let rz=0;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(drawMain,80);});
+
+// Labels for the single-path view: operational cost inside the shaded area, opportunity cost
+// above the line to the right, with an arrow to the gap between actual and potential outcome.
+let chartMiss=[];
+function costLabels(q,X,Y,base,ex,top,wide,W,ov,ai,alT){
+  chartMiss=[];
+  const p=q.s.p,o1="Operational cost",o2=`${sgS(-q.s.op)} per year`,p1=ov||ai?"Opportunity cost today":"Opportunity cost",p2=`${sgS(-q.s.left)} per year`;
+  const yAt=(pp,x)=>{if(x<pp[0][0]||x>pp[pp.length-1][0])return 0;for(let i=1;i<pp.length;i++){if(x<=pp[i][0]||i===pp.length-1){const[a,b]=[pp[i-1],pp[i]],w=b[0]-a[0];return w>1e-9?a[1]+(b[1]-a[1])*(x-a[0])/w:Math.max(a[1],b[1]);}}return 0;};
+  const inv=px=>(px-X(0))/(X(1)-X(0)),hP=pp=>px=>base-Y(yAt(pp,inv(px))),zero=()=>0,hCur=hP(p),hOv=ov?hP(ov.p):zero,hAi=ai?hP(ai.p):zero;
+  const vx=[...p,...(ov?ov.p:[]),...(ai?ai.p:[])].map(pt=>X(pt[0]));let r="";
+  // vertical end lines of the AI and aligned paths: labels must not straddle them
+  const walls=[ov,ai].filter(Boolean).map(z=>X(z.O));
+  // find the roomiest spot between a lower and an upper edge for each candidate label size
+  const place=(lo,hi,xa,xb,V,mg=10)=>{for(const v of V){const bw=v[3],bh=v[4];let best=-1,bc=0,bl=0;
+      for(let c=xa+bw/2;c<=xb-bw/2;c+=3){if(walls.some(w=>w>c-bw/2-4&&w<c+bw/2+4))continue;const xs=[c-bw/2,c+bw/2,...vx.filter(x=>x>c-bw/2&&x<c+bw/2)];let up=Infinity,dn=0;for(const x of xs){up=Math.min(up,hi(x));dn=Math.max(dn,lo(x));}if(up-dn>best){best=up-dn;bc=c;bl=dn;}}
+      if(best>=bh+mg)return{v,c:bc,yc:base-bl-best/2};}return null;};
+  const lab=(pl,col,stroke)=>{const[l,f1,f2]=pl.v;return`<text x="${pl.c}" y="${pl.yc-f2*.2}" text-anchor="middle" font-size="${f1}" font-weight="500" fill="${col}" style="stroke:${stroke}">${l}</text><text x="${pl.c}" y="${pl.yc+f2*1.05}" text-anchor="middle" font-size="${f2}" font-weight="600" fill="${col}" style="stroke:${stroke}">${pl.v[5]}</text>`;};
+  const x0=X(0)+6,x1=ex-6;
+  // boxes already taken by other labels, so a tethered label can steer clear of them
+  const busy=[],hit=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3];
+  // a label that sits above every line, steers clear of other labels and points down to its area
+  const upTag=(t,v,col,tgt,fr,strict)=>{const fs=sm?12.5:14,bw=Math.max(sm?132:150,t.length*(sm?6.9:7.6)+12),bh=sm?32:38;let pick=null;
+    for(const c0 of fr.map(f=>X(0)+(ex-X(0))*f).concat([bw/2+2])){const c=Math.max(bw/2+2,Math.min(W-bw/2-2,c0));
+      const yc=Math.max(top+bh/2,base-above(c,bw)-bh/2-24),bx=[c-bw/2,yc-bh/2,c+bw/2,yc+bh/2];
+      if(!busy.some(b=>hit(b,bx))){pick={c,yc,bx};break;}if(!pick&&!strict)pick={c,yc,bx};}
+    if(!pick)return null;const{c,yc,bx}=pick,ty=tgt(c);busy.push(bx);
+    return`<line x1="${c}" y1="${yc+bh/2+2}" x2="${c}" y2="${ty}" stroke="${col}" stroke-width="1.4"/><circle cx="${c}" cy="${ty}" r="3.2" fill="${col}"/>`+lab({v:[t,fs,fs,bw,bh,v],c,yc},col,"var(--bg)");};
+  const above=(c,bw)=>{let dn=0;for(const x of[c-bw/2,c+bw/2,...vx.filter(x=>x>c-bw/2&&x<c+bw/2)])dn=Math.max(dn,hCur(x),hAi(x),hOv(x));return dn;};
+  // alignment work is measured against AI alone when AI is on, otherwise against today
+  const fb=ai||q.s,hiF=ai?hAi:hCur,sm=W<560;let capS="",capBox=null;
+  // a bar just above the baseline for the extra outcome a layer reaches, labelled inside the shaded area and pointed to.
+  // AI's bar runs from today's outcome to AI's; alignment's runs on from there. A second label stacks above the first.
+  const capTag=(cl,cr,val,title,col,haloIn,hArea,over)=>{
+    if(!(Math.abs(val)>=5e4&&cr-cl>=1))return null;
+    const fs=sm?12.5:14,bw=sm?132:Math.max(150,title.length*7.6+10),t2=`${sgS(val)} per year`,cm=cl+(cr-cl)*.3,ah=7;
+    capS+=`<line x1="${cl}" x2="${cr}" y1="${base-10}" y2="${base-10}" stroke="${col}" stroke-width="4"/>`;
+    if(sm){chartMiss.push([col,title,t2]);return null;} // small screens: the figure is listed above the chart instead
+    let lx,ly,anchor,sx,sy,box=null,lines=[title],f=fs;
+    if(wide){lx=Math.max(cr,X(q.s.L))+22;ly=over?over[1]-30:base-104;anchor="start";sx=lx-6;sy=ly+12;}
+    else{ // find clear space under every line and above the bars, left of where the paths end, so no text crosses a line
+      const lowest=x=>Math.min(hCur(x),ai?hAi(x):Infinity,ov?hOv(x):Infinity)-6,
+        lo=over?x=>(x>over[0]-10&&x<over[2]+10)?base-over[1]+8:18:()=>18,xb=Math.min(cl,ex)-10;
+      // a long title may also break onto two lines, at the space nearest its middle
+      const sp=[...title.matchAll(/ /g)].map(m=>m.index),k=title.length>24&&sp.length?sp.reduce((u,v)=>Math.abs(v-title.length/2)<Math.abs(u-title.length/2)?v:u):-1,
+        T2=k>0?[title.slice(0,k),title.slice(k+1)]:null,w2=T2?Math.max(150,Math.max(...T2.map(z=>z.length))*7.6+10):0,
+        LV=[[title,fs,fs,bw,40,t2]];
+      if(T2)LV.push([T2,fs,fs,w2,58,t2]);LV.push([title,12.5,12.5,bw*.9,34,t2]);if(T2)LV.push([T2,12.5,12.5,w2*.9,50,t2]);LV.push([title,12,12,bw*.86,31,t2]);if(T2)LV.push([T2,12,12,w2*.86,47,t2]);
+      // first choice: under every line; otherwise in the band just above the lowest line (still clear of lines)
+      let pl=place(lo,lowest,x0,xb,LV,4);
+      if(!pl&&ov){const above=x=>hOv(x)+6,below=x=>Math.min(hCur(x),ai?hAi(x):Infinity)-6;
+        pl=place(over?x=>(x>over[0]-10&&x<over[2]+10)?Math.max(above(x),base-over[1]+8):above(x):above,below,x0,xb,LV,4);}
+      if(!pl){chartMiss.push([col,title,t2]);return null;}
+      const bh=pl.v[4];f=pl.v[1];lines=Array.isArray(pl.v[0])?pl.v[0]:[pl.v[0]];
+      lx=pl.c+pl.v[3]/2;ly=pl.yc+.425*f-lines.length*.625*f;anchor="end";sx=lx+5;sy=ly+(lines.length-1)*1.25*f+f*.55;box=[pl.c-pl.v[3]/2,pl.yc-bh/2,lx+4,pl.yc+bh/2];}
+    const ey=base-14,qx=wide?cm+4:cm,qy=sy,ang=Math.atan2(ey-qy,cm-qx),tc=col==="var(--aic)"?"var(--aitx)":col;
+    capS+=lines.map((z,i)=>`<text x="${lx}" y="${ly+i*1.25*f}" text-anchor="${anchor}" font-size="${f}" font-weight="500" fill="${tc}">${z}</text>`).join("")+`<text x="${lx}" y="${ly+lines.length*1.25*f}" text-anchor="${anchor}" font-size="${f}" font-weight="600" fill="${tc}">${t2}</text>`;
+    capS+=`<path d="M${sx} ${sy}Q${qx} ${qy} ${cm} ${ey}" fill="none" stroke="${col}" stroke-width="1.6"/><polygon points="${cm},${ey} ${cm-ah*Math.cos(ang-.45)},${ey-ah*Math.sin(ang-.45)} ${cm-ah*Math.cos(ang+.45)},${ey-ah*Math.sin(ang+.45)}" fill="${col}"/>`;
+    return box||[0,ly-16,0,ly+24];};
+  let aiBox=null;
+  if(ai){const g=ai.rev-q.s.rev;aiBox=capTag(Math.min(ex,X(ai.O)),Math.max(ex,X(ai.O)),g,g>=0?"Outcome added with AI-powered teams":"Outcome lost with AI-powered teams","var(--aic)",ov?"var(--alfill)":"var(--aifill)",ov?hOv:hAi,null);}
+  if(ov){const alBox=capTag(X(fb.O),X(ov.O),ov.rev-fb.rev,ov.rev>=fb.rev?"Outcome added with alignment effort":"Outcome lost with alignment effort","var(--alc)","var(--alfill)",hOv,aiBox);
+    capBox=[aiBox,alBox].filter(b=>b&&b[2]>0).reduce((m,b)=>m?[Math.min(m[0],b[0]),Math.min(m[1],b[1]),Math.max(m[2],b[2]),Math.max(m[3],b[3])]:b,null);}
+  else if(aiBox&&aiBox[2]>0)capBox=aiBox;
+  if(q.s.op>0&&!ov&&!ai){ // with layers on, the cards above carry these figures
+    const t1=ov||ai?"Operational cost today":o1,V=ov||ai?[[t1,14,14,170,38,o2],["Today",12.5,12.5,110,32,o2]]:[[o1,14,14,130,38,o2],[o1,12.5,12.5,116,32,o2]];
+    const pl=ov?null:place(hOv,hCur,x0,capBox?Math.min(x1,capBox[0]-20):x1,V);
+    if(pl)r+=lab(pl,"var(--opc)",q.f);
+    else r+=upTag(t1,o2,"var(--opc)",c=>ov?base-hCur(c):base-(hOv(c)+hCur(c))/2,[.55,.45,.65,.35,.75,.25,.85,.15],false);
+  }
+  // opportunity cost: mark the gap on the dotted line and point to it
+  const gx=X(q.s.L);if(gx-ex<1||!(q.s.left>0))return r+capS;
+  const gm=ov?ex+(gx-ex)*.72:(ex+gx)/2;
+  // the opportunity cost figure is listed in the rows under the chart, so the gap carries no label of its own
+  return r+capS;
+}
+
+/* ---------- controls ---------- */
+const list=$("depts");
+// speedometer: upward half-dial, left end = fully aligned (0°), right end = 90° off, ticks every 10°
+const GW=56,GH=32,GX=28,GY=29,GR=25,phi=a=>180-2*a;
+// band colour runs green (0°) → yellow (45°) → red (90°)
+const GC=[[58,154,91],[232,185,35],[214,69,50]];
+const gcol=t=>{const u=t<.5?t*2:(t-.5)*2,[p,q]=t<.5?[GC[0],GC[1]]:[GC[1],GC[2]];return`rgb(${p.map((v,i)=>Math.round(v+(q[i]-v)*u)).join(",")})`;};
+function dialSVG(a){const pt=(f,r)=>[GX+r*Math.cos(f*RAD),GY-r*Math.sin(f*RAD)];let band="",tk="";
+  for(let m=0;m<90;m+=5){const[x1,y1]=pt(phi(m),22),[x2,y2]=pt(phi(m+5.4),22);band+=`<path d="M${x1} ${y1}A22 22 0 0 1 ${x2} ${y2}" fill="none" stroke="${gcol((m+2.5)/90)}" stroke-width="6" opacity="${m<a?1:.3}"/>`;}
+  for(let t=0;t<=90;t+=10){const f=phi(t),[x1,y1]=pt(f,t%30?24.5:23.5),[x2,y2]=pt(f,GR);tk+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--mute)" stroke-width="${t%30?.8:1.3}"/>`;}
+  const[nx,ny]=pt(phi(a),19);
+  return`<path d="M${GX-GR} ${GY}A${GR} ${GR} 0 0 1 ${GX+GR} ${GY}Z" fill="var(--bg)" stroke="var(--line)"/>`+band+tk+
+    `<line x1="${GX}" y1="${GY}" x2="${nx}" y2="${ny}" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/><circle cx="${GX}" cy="${GY}" r="3" fill="var(--ink)"/>`;}
+function build(){
+  list.innerHTML=st.depts.map((d,i)=>`<div class="drow" data-d="${i}">
+    <svg class="dial" id="dial${i}" viewBox="0 0 ${GW} ${GH}" role="slider" tabindex="0" aria-label="${esc(d.name)} degrees of misalignment" aria-valuemin="0" aria-valuemax="90" aria-valuenow="${d.ang}">${dialSVG(d.ang)}</svg>
+    <input class="dname" id="name${i}" value="${esc(d.name)}" aria-label="Department name">
+    <input class="num" type="number" id="ang${i}" min="0" max="90" step="5" value="${d.ang}" aria-label="${esc(d.name)} degrees of misalignment">
+    <input class="num" type="number" id="mag${i}" min="0" max="100000" step="1" value="${d.mag}" aria-label="${esc(d.name)} people"></div>`).join("");
+  $("count").textContent=st.depts.length;list.style.setProperty("--rows",Math.ceil(st.depts.length/2));
+}
+function sync(i){const d=st.depts[i];$("dial"+i).innerHTML=dialSVG(d.ang);$("dial"+i).setAttribute("aria-valuenow",d.ang);if(document.activeElement!==$("ang"+i))$("ang"+i).value=d.ang;}
+list.addEventListener("input",e=>{const m=e.target.id.match(/^(name|mag)(\d+)$/);if(!m)return;const i=+m[2],d=st.depts[i];
+  if(m[1]==="name"){d.name=e.target.value;render();return;}
+  const v=parseFloat(e.target.value);if(!isFinite(v))return;d.mag=clamp(v,0,100000);render();});
+list.addEventListener("change",e=>{const m=e.target.id.match(/^ang(\d+)$/);if(!m)return;const i=+m[1],v=parseFloat(e.target.value);
+  st.depts[i].ang=isFinite(v)?clamp(Math.round(v/5)*5,0,90):st.depts[i].ang;e.target.value=st.depts[i].ang;sync(i);render();});
+let drag=null;
+function setDial(e,i){const r=$("dial"+i).getBoundingClientRect(),cx=r.left+GX/GW*r.width,cy=r.top+GY/GH*r.height;let f=Math.atan2(cy-e.clientY,e.clientX-cx)/RAD;if(f<0)f=e.clientX<cx?180:0;const t=clamp(Math.round((180-f)/2/5)*5,0,90);
+  if(t!==st.depts[i].ang){st.depts[i].ang=t;sync(i);render();}}
+list.addEventListener("pointerdown",e=>{const el=e.target.closest(".dial");if(!el)return;drag=+el.id.slice(4);el.setPointerCapture(e.pointerId);setDial(e,drag);});
+list.addEventListener("pointermove",e=>{if(drag!==null)setDial(e,drag);});
+list.addEventListener("pointerup",()=>{drag=null;});
+list.addEventListener("keydown",e=>{const el=e.target.closest(".dial");if(!el)return;const i=+el.id.slice(4);
+  if(e.key==="ArrowUp"||e.key==="ArrowRight")st.depts[i].ang=clamp(st.depts[i].ang+5,0,90);else if(e.key==="ArrowDown"||e.key==="ArrowLeft")st.depts[i].ang=clamp(st.depts[i].ang-5,0,90);else return;
+  e.preventDefault();sync(i);render();});
+const hover=d=>{hot=d;box.classList.toggle("focus",d>=0);box.querySelectorAll(".seg").forEach(g=>g.classList.toggle("on",+g.dataset.d===d));list.querySelectorAll(".drow").forEach(r=>r.classList.toggle("on",+r.dataset.d===d));};
+list.addEventListener("pointerover",e=>{const r=e.target.closest(".drow");if(r)hover(+r.dataset.d);});
+list.addEventListener("pointerleave",()=>hover(-1));
+box.addEventListener("pointerover",e=>{const g=e.target.closest(".seg");hover(g?+g.dataset.d:-1);});
+box.addEventListener("pointerleave",()=>hover(-1));
+
+let seed=Date.now()%2147483647||7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const syncTop=()=>{for(const id of["ai","eff","align"])$(id).value=st[id];for(const id of["cpp","spend"])$(id).value=f0(st[id]);$("rev").value=fm(st.rev);};
+$("plus").onclick=()=>{if(st.depts.length>=16)return;const n=st.depts.length;st.depts.push({name:EXTRA[(n-10+EXTRA.length*4)%EXTRA.length]||"Department "+(n+1),ang:Math.round(rnd()*10)*5,mag:Math.round(5+15*rnd())});build();render();};
+$("minus").onclick=()=>{if(st.depts.length<=2)return;st.depts.pop();build();render();};
+// random angles in 5° steps, redrawn until the headcount-weighted average lands between 15° and 25°
+{const cn=$("cname");cn.value=st.name;cn.addEventListener("input",()=>{st.name=cn.value.slice(0,80);render();});}
+$("rand").onclick=()=>{const D=st.depts,P=D.reduce((t,d)=>t+d.mag,0);
+  for(let i=0;i<2000;i++){const A=D.map(()=>Math.round(rnd()*10)*5),w=P>0?D.reduce((t,d,j)=>t+d.mag*A[j],0)/P:20;
+    if(w>=15&&w<=25){D.forEach((d,j)=>d.ang=A[j]);break;}}
+  build();render();};
+$("reset").onclick=()=>{st.depts.forEach(d=>d.ang=0);build();render();};
+for(const id of["ai","eff","align"])$(id).addEventListener("input",e=>{st[id]=+e.target.value;render();});
+const MAX={cpp:1e7,rev:1e12,spend:1e5};
+// a new total is split randomly across departments, in whole people that add up exactly
+function spread(T){const n=st.depts.length;if(!n)return;const w=st.depts.map(()=>.4+rnd()*1.2),W=w.reduce((a,b)=>a+b,0),raw=w.map(x=>x/W*T),base=raw.map(Math.floor);
+  let left=T-base.reduce((a,b)=>a+b,0);const ord=raw.map((x,i)=>[x-base[i],i]).sort((a,b)=>b[0]-a[0]);for(let j=0;j<left;j++)base[ord[j%n][1]]++;st.depts.forEach((d,i)=>d.mag=base[i]);}
+$("emp").addEventListener("input",e=>{const dg=e.target.value.replace(/\D/g,"").slice(0,7);e.target.value=dg?f0(+dg):"";});
+$("emp").addEventListener("change",e=>{const T=+e.target.value.replace(/\D/g,"");if(isFinite(T)&&T>=0){spread(Math.min(T,1e6));build();render();}e.target.value=f0(R.L);});
+const fm=n=>(Math.round(n/1e5)/10).toLocaleString("en-US",{maximumFractionDigits:1});
+$("rev").addEventListener("input",e=>{const el=e.target,pos=el.selectionStart||0,before=el.value.slice(0,pos).replace(/[^\d.]/g,"").length;
+  let raw=el.value.replace(/[^\d.]/g,"");const dot=raw.indexOf(".");if(dot>=0)raw=raw.slice(0,dot+1)+raw.slice(dot+1).replace(/\./g,"").slice(0,1);
+  const[ip,dp]=raw.split("."),v=parseFloat(raw);st.rev=isFinite(v)?clamp(v,0,1e6)*1e6:0;
+  el.value=(ip?(+ip).toLocaleString("en-US"):"")+(dp!==undefined?"."+dp:"");let n=0,c=0;while(c<el.value.length&&n<before){if(/[\d.]/.test(el.value[c]))n++;c++;}el.setSelectionRange(c,c);render();});
+$("rev").addEventListener("blur",e=>{e.target.value=fm(st.rev);});
+const stepBy=(k,d)=>{const u=Math.abs(d),v=st[k]/u,on=Math.abs(v-Math.round(v))<1e-9;st[k]=clamp((on?Math.round(v)+Math.sign(d):d>0?Math.ceil(v):Math.floor(v))*u,0,MAX[k]);if(k==="rev")$("rev").value=fm(st.rev);else $(k).value=f0(st[k]);render();};
+document.querySelectorAll(".sb").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();stepBy(b.dataset.k,+b.dataset.d);}));
+for(const[k,d]of[["rev",1e6],["cpp",1e4]])$(k).addEventListener("keydown",e=>{if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();stepBy(k,e.key==="ArrowUp"?d:-d);}});
+document.querySelectorAll(".money").forEach(el=>el.addEventListener("input",()=>{const pos=el.selectionStart||0,before=el.value.slice(0,pos).replace(/\D/g,"").length,dg=el.value.replace(/\D/g,"").slice(0,13);
+  st[el.dataset.k]=dg?clamp(+dg,0,MAX[el.dataset.k]):0;el.value=dg?f0(+dg):"";let n=0,c=0;while(c<el.value.length&&n<before){if(/\d/.test(el.value[c]))n++;c++;}el.setSelectionRange(c,c);render();}));
+
+$("aiOn").onclick=()=>{st.aiOn=!st.aiOn;render();};
+$("alOn").onclick=()=>{st.alOn=!st.alOn;render();};
+function features(){
+  document.querySelectorAll("[data-f]").forEach(el=>el.hidden=!SHOW[el.dataset.f]);
+}
+// summaries under the inputs: what AI does, what it leaves on the table, what alignment work adds
+function sums(){
+  const ai=aiOn(),al=SHOW.align&&st.alOn,{b,a,c,d}=R,G=v=>`<span class="${v<0?"neg":"pos"}">${usd(Math.abs(v))}</span>`,R0=v=>`<span class="neg">${usd(Math.abs(v))}</span>`;
+  $("sumAI").hidden=!ai;$("sumAL").hidden=!al;
+  if(ai&&isFinite(a.net))$("sumAIt").innerHTML=`In these conditions, AI ${a.net<0?"loses":"creates"} ${G(a.net)} per year, and leaves ${R0(a.tot)} per year on the table.`;
+  if(al){const f=ai?a:b,t=ai?c:d,add=f.tot-t.tot;$("sumALh").textContent=ai?"Alignment effort, on top of AI":"Alignment effort";
+    $("sumALt").innerHTML=`In these conditions, alignment effort creates an additional ${G(add)} per year in value`+(ai&&isFinite(a.net)?`, for a total of ${G(a.net+add)} per year in value created, on top of AI.`:".");}
+}
+function render(){
+  $("alignO").textContent=st.align+"%";
+  for(const id of["ai","eff","align"]){const r=$(id);r.style.setProperty("--fill",((r.value-r.min)/(r.max-r.min)*100)+"%");}
+  $("aiO").textContent=st.ai>0?"+"+st.ai+"%":st.ai<0?"−"+(-st.ai)+"%":"0%";$("effO").textContent=st.eff>0?"+"+st.eff+"%":st.eff<0?"−"+(-st.eff)+"%":"0%";
+  features();compute();if(document.activeElement!==$("emp"))$("emp").value=f0(R.L);{const w=st.depts.reduce((t,d)=>t+d.mag*clamp(d.ang,0,90),0);$("avgO").textContent=R.L>0?(Math.round(w/R.L*10)/10)+"°":"—";}$("rpeO").textContent=R.L>0?"$"+f0(Number((st.rev/R.L).toPrecision(3))):"—";layer1();layer2();sums();drawMain();save();
+}
+
+/* ---------- PDF report: laid out here with jsPDF, saved through the viewer ---------- */
+const PDFJS="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js";
+let pdfP=null;
+const loadPDF=()=>pdfP||(pdfP=new Promise((ok,no)=>{if(window.jspdf)return ok(window.jspdf);const sc=document.createElement("script");sc.src=PDFJS;sc.integrity="sha384-en/ztfPSRkGfME4KIm05joYXynqzUgbsG5nMrj/xEFAHXkeZfO3yMK8QQ+mP7p1/";sc.crossOrigin="anonymous";
+  sc.onload=()=>window.jspdf?ok(window.jspdf):no(new Error("load"));sc.onerror=()=>{pdfP=null;no(new Error("load"));};document.head.appendChild(sc);}));
+// undefined: no viewer runtime (a plain browser tab), null: this view cannot save files
+const getDL=()=>window.claude&&typeof window.claude.use==="function"?window.claude.use("downloads").catch(()=>null):Promise.resolve(undefined);
+setTimeout(()=>getDL().then(d=>{if(d===null)$("expw").hidden=true;}),0);
+// standard PDF fonts cover Latin-1 plus a few marks: the minus sign becomes an en dash
+const T=v=>String(v).replace(/\u2212/g,"\u2013").replace(/[^\x09\x0a\x20-\x7e\xa0-\xff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\u20ac]/g,"");
+const probe=document.createElement("i");probe.style.cssText="position:absolute;width:0;height:0;overflow:hidden;color-scheme:light";
+const rgb=v=>{document.body.appendChild(probe);probe.style.color=v;const c=getComputedStyle(probe).color;probe.remove();const m=(c.match(/-?[\d.]+/g)||[0,0,0]).slice(0,3).map(Number);return c.startsWith("color(")?m.map(x=>Math.round(x*255)):m;};
+// the chart in the report is the tool's own drawing: same code, same colors, same labels, in Inter
+// try a few drawing sizes and keep the smallest one where every label fits inside the chart, as on a desktop screen
+function chartFit(){let best=null;for(const W of[760,840,920,1000,1100]){const r=drawMain({W,H:Math.round(W*.6)});best=Object.assign(r,{W});if(!r.miss.length)break;}drawMain();return best;}
+let fontP=null;
+const b64=buf=>{const u=new Uint8Array(buf);let t="";for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(t);};
+const chartFonts=()=>fontP||(fontP=Promise.all([400,500,600].map(w=>fetch(`fonts/inter-latin-${w}-normal.woff2`).then(r=>r.ok?r.arrayBuffer():Promise.reject(new Error("font"))).then(buf=>`@font-face{font-family:"Inter";font-style:normal;font-weight:${w};src:url(data:font/woff2;base64,${b64(buf)}) format("woff2")}`)))
+  .then(a=>a.join("")).catch(()=>{fontP=null;return"";}));
+async function chartImage(r){
+  const W=r.W,fonts=await chartFonts(),FF=fonts?'Inter,Helvetica,Arial,sans-serif':'Helvetica,Arial,sans-serif';
+  const host=document.createElement("div");host.style.cssText=`position:fixed;left:-99999px;top:0;width:${W}px;color-scheme:light`;host.innerHTML=r.svg;document.body.appendChild(host);
+  const svg=host.firstElementChild,els=[...svg.querySelectorAll("*")].filter(e=>e.tagName!=="title");svg.setAttribute("xmlns","http://www.w3.org/2000/svg");
+  const K=["fill","fill-opacity","stroke","stroke-width","stroke-opacity","stroke-dasharray","stroke-dashoffset","stroke-linecap","stroke-linejoin","opacity","font-size","font-weight","letter-spacing","text-anchor","dominant-baseline"];
+  const css=els.map(e=>{const c=getComputedStyle(e);return K.map(k=>`${k}:${c.getPropertyValue(k)}`).join(";");});
+  els.forEach((e,i)=>{e.setAttribute("style",css[i]+";font-family:"+FF+(/^(text|tspan)$/.test(e.tagName)?";stroke:none":""));e.removeAttribute("font-family");e.removeAttribute("class");});svg.querySelectorAll("title").forEach(t=>t.remove());
+  svg.setAttribute("style","font-family:"+FF);
+  if(fonts){const NS="http://www.w3.org/2000/svg",df=document.createElementNS(NS,"defs"),sy=document.createElementNS(NS,"style");sy.textContent=fonts;df.appendChild(sy);svg.insertBefore(df,svg.firstChild);}
+  const xml=new XMLSerializer().serializeToString(svg);host.remove();
+  const img=new Image();img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(xml);await img.decode();await new Promise(ok=>setTimeout(ok,60));
+  const k=3,cv=document.createElement("canvas");cv.width=Math.round(W*k);cv.height=Math.round(r.h*k);const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height);g.drawImage(img,0,0,cv.width,cv.height);
+  return cv.toDataURL("image/png");
+}
+async function logoImage(){try{const sv=document.querySelector(".top .mark svg").cloneNode(true);sv.setAttribute("xmlns","http://www.w3.org/2000/svg");sv.setAttribute("fill","#1f2120");
+  const img=new Image();img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(sv));await img.decode();
+  const k=12,cv=document.createElement("canvas");cv.width=185*k;cv.height=Math.round(13.4*k);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);return cv.toDataURL("image/png");}catch(e){return null;}}
+async function buildPDF(jsPDF){
+  const logo=await logoImage();
+  const doc=new jsPDF({unit:"pt",format:"letter",compress:true});
+  const PW=612,PH=792,M=48,CW=PW-2*M,BOT=PH-60,HB=24,PAD=14,IW=CW-2*PAD;
+  const C={ink:[31,33,32],mute:[117,117,107],tan:[225,226,214],white:[255,255,255],opc:rgb("var(--opc)"),aic:rgb("var(--aic)"),aitx:rgb("var(--aitx)"),alc:rgb("var(--alc)"),pos:rgb("var(--pos)"),neg:rgb("var(--neg)")};
+  const mix=(c,t)=>c.map(v=>Math.round(v*t+255*(1-t)));
+  const ai=aiOn(),al=SHOW.align&&st.alOn,name=st.name.trim(),now=new Date(),date=now.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
+  const SEC={cs:{t:"Current state",c:C.opc,bg:mix(C.opc,.09)},ai:{t:"With AI-powered teams",c:C.aitx,bg:mix(C.aic,.14)},al:{t:ai?"Alignment effort, on top of AI":"Alignment effort",c:C.alc,bg:mix(C.alc,.09)}};
+  let y=0;
+  const font=(sz,b,c)=>{doc.setFont("helvetica",b?"bold":"normal");doc.setFontSize(sz);if(c)doc.setTextColor(...c);};
+  const spaced=(t,x,yy,cs,right)=>{t=T(t);const w=doc.getTextWidth(t)+cs*(t.length-1);doc.text(t,right?x-w:x,yy,{charSpace:cs});};
+  const page=()=>{doc.addPage();y=M;};
+  const clip=(t,w)=>{t=T(t);if(doc.getTextWidth(t)<=w)return t;while(t.length>1&&doc.getTextWidth(t+"\u2026")>w)t=t.slice(0,-1);return t.trimEnd()+"\u2026";};
+  const need=h=>{if(y+h>BOT)page();};
+  // text runs from the page's own sentences, so the report says exactly what the tool says
+  const runs=(el,c,bold)=>{const out=[];const walk=(n,col,b)=>{for(const k of n.childNodes){if(k.nodeType===3)out.push({t:k.nodeValue,c:col,b});else if(k.nodeType===1){const cl=k.classList,p=cl.contains("pos"),ng=cl.contains("neg");walk(k,p?C.pos:ng?C.neg:col,b||p||ng||k.tagName==="B");}}};walk(el,c,!!bold);return out;};
+  const lay=(rs,w,sz)=>{const toks=[];for(const r of rs)for(const q of T(r.t).split(/(\s+)/))if(q)toks.push({t:/^\s+$/.test(q)?" ":q,c:r.c,b:r.b});
+    doc.setFontSize(sz);const mw=t=>{doc.setFont("helvetica",t.b?"bold":"normal");return doc.getTextWidth(t.t);};const lines=[[]];let lw=0;
+    for(const t of toks){const L=lines[lines.length-1];t.w=mw(t);
+      if(t.t===" "){if(L.length&&L[L.length-1].t!==" "){L.push(t);lw+=t.w;}continue;}
+      if(lw+t.w>w&&L.length){while(L.length&&L[L.length-1].t===" ")lw-=L.pop().w;lines.push([t]);lw=t.w;}else{L.push(t);lw+=t.w;}}
+    return lines.filter(L=>L.length);};
+  const drawLines=(L,x,yy,sz,lh)=>{doc.setFontSize(sz);L.forEach((ln,i)=>{let cx=x;for(const t of ln){doc.setFont("helvetica",t.b?"bold":"normal");doc.setTextColor(...t.c);if(t.t!==" ")doc.text(t.t,cx,yy+i*lh);cx+=t.w;}});};
+  const para=(rs,sz,lh,after=0)=>{const L=lay(rs,IW,sz);return{h:L.length*lh+after,draw:(x,yy)=>drawLines(L,x,yy+sz*.8,sz,lh)};};
+  const block=(sec,items)=>{const h=HB+PAD+items.reduce((a,it)=>a+it.h,0)+PAD-2;need(h);
+    doc.setFillColor(...sec.bg);doc.roundedRect(M,y,CW,h,6,6,"F");
+    doc.setFillColor(...sec.c);doc.roundedRect(M,y,CW,HB,6,6,"F");doc.rect(M,y+HB-6,CW,6,"F");
+    font(8,true,C.white);spaced(sec.t.toUpperCase(),M+PAD,y+15.5,1.6);
+    let yy=y+HB+PAD;for(const it of items){it.draw(M+PAD,yy,IW);yy+=it.h;}y+=h+12;};
+  // figures come from the same cards the page shows
+  const cards=id=>{const out=[];let eq=false;for(const n of $(id).children){if(n.classList.contains("op")){eq=n.textContent.trim()==="=";continue;}if(!n.classList.contains("card"))continue;
+    const bv=n.querySelector("b"),note=n.querySelector(":scope>span:not(.l)");
+    out.push({l:n.querySelector(".l").textContent,v:[...bv.childNodes].filter(k=>k.nodeName!=="SMALL").map(k=>k.textContent).join("").trim(),note:note&&note.textContent.trim()?note:null,tot:eq});eq=false;}return out;};
+  const row=(r,sec,first)=>{const note=r.note?lay(runs(r.note,C.mute),IW-190,8.5):null,h=note?34+(note.length-1)*11:27;
+    return{h,draw:(x,yy,w)=>{if(!first||r.tot){doc.setDrawColor(...(r.tot?sec.c:mix(sec.c,.25)));doc.setLineWidth(r.tot?.9:.5);doc.line(x,yy+1,x+w,yy+1);}
+      font(10,r.tot,sec.c);doc.text(T(r.l),x,yy+16);if(note)drawLines(note,x,yy+29,8.5,11);
+      font(8.5,false,C.mute);const pw=doc.getTextWidth("per year");doc.text("per year",x+w,yy+17,{align:"right"});
+      font(13,true,r.v[0]==="+"?C.pos:r.v[0]==="\u2212"?C.neg:C.ink);doc.text(T(r.v),x+w-pw-5,yy+17,{align:"right"});}};};
+  const rows=(id,sec)=>cards(id).map((r,i)=>row(r,sec,i===0));
+  const heading=t=>{need(60);font(15,true,C.ink);doc.text(T(t),M,y+15);doc.setDrawColor(...C.ink);doc.setLineWidth(.7);doc.line(M,y+24,M+CW,y+24);y+=38;};
+
+  // header band: company and date
+  doc.setFillColor(...C.tan);doc.rect(0,0,PW,114,"F");
+  font(7.5,true,C.ink);spaced("THE COST OF MISALIGNMENT ESTIMATOR",M,40,1.5);
+  if(logo){const lw=150,lh=lw*13.4/185;doc.addImage(logo,"PNG",PW-M-lw,40-lh+1,lw,lh,undefined,"FAST");}else{font(8.5,false,C.ink);spaced("FLAG & FRONTIER",PW-M,40,2.2,true);}
+  font(24,true,C.ink);doc.text(clip(name||"Your company",CW),M,75);
+  font(10.5,false,C.mute);doc.text(T(date),M,95);
+  y=136;
+
+  // page 1: the findings in words, then the picture
+  block(SEC.cs,[para(runs($("finding"),C.opc,true),15,19,6),para(runs($("sub"),C.opc),10,14)]);
+  if(ai&&$("sumAIt").textContent)block(SEC.ai,[para(runs($("sumAIt"),C.aitx),11.5,16)]);
+  if(al&&$("sumALt").textContent)block(SEC.al,[para(runs($("sumALt"),C.alc),11.5,16)]);
+  {const r=chartFit(),lgOn=ai||al,capL=lgOn?[]:lay([{t:$("cap").textContent,c:C.mute,b:false}],CW,9),
+      top=(capL.length?capL.length*12+6:0)+(lgOn?20:0)+r.miss.length*14;
+    // full width when it fits; a little narrower rather than splitting it off; otherwise it starts the next page
+    let sc=CW/r.W;const room=BOT-y-top;if(r.h*sc>room){if(room/r.h>=sc*.8)sc=room/r.h;else page();}
+    const png=await chartImage(r);let yy=y;
+    if(capL.length){drawLines(capL,M,yy+9,9,12);yy+=capL.length*12+6;}
+    if(lgOn){let x=M;const lg=[["Current state",C.opc]];if(ai)lg.push(["AI-powered teams",C.aic]);if(al)lg.push([ai?"AI + alignment effort":"Alignment effort",C.alc]);
+      font(8.5,false,C.ink);for(const[t,c]of lg){doc.setFillColor(...c);doc.rect(x,yy+3,7,7,"F");doc.text(t,x+11,yy+10);x+=doc.getTextWidth(t)+26;}yy+=20;}
+    for(const[c,t,v]of r.miss){const col=rgb(c==="var(--aic)"?"var(--aitx)":c),m=v.match(/class="(pos|neg)">([^<]*)<\/tspan>(.*)$/),
+        L=lay([{t:t+" ",c:col,b:false},...(m?[{t:m[2],c:m[1]==="pos"?C.pos:C.neg,b:true},{t:m[3].replace(/<[^>]+>/g,""),c:col,b:true}]:[{t:v.replace(/<[^>]+>/g,""),c:col,b:true}])],CW,9);drawLines(L,M,yy+9,9,12);yy+=L.length*12+2;}
+    doc.addImage(png,"PNG",M,yy,r.W*sc,r.h*sc,undefined,"FAST");y=yy+r.h*sc+16;}
+
+  // page 2: every figure, then the inputs behind them
+  page();heading("The figures in detail");
+  block(SEC.cs,rows("eq",SEC.cs));
+  if(ai)block(SEC.ai,[para([{t:`Output per person ${$("aiO").textContent}  \u00b7  Effect on alignment ${$("effO").textContent}  \u00b7  AI spend $${f0(st.spend)} per employee, per month`,c:SEC.ai.c,b:false}],9,13,8),...rows("eq3",SEC.ai)]);
+  if(al)block(SEC.al,[para([{t:`${st.align}% ${$("alBasis").textContent}`,c:SEC.al.c,b:false}],9,13,8),...rows("eq2",SEC.al)]);
+  heading("Inputs");
+  {const facts=[["Annual revenue","$"+f0(st.rev)],["Cost per employee, per year","$"+f0(st.cpp)],["Total employees",f0(R.L)],["Revenue per employee",$("rpeO").textContent],["Average misalignment, weighted by headcount",$("avgO").textContent]];
+    if(ai)facts.push(["AI spend per employee, per month","$"+f0(st.spend)]);
+    for(let i=0;i<facts.length;i+=2){need(34);for(let j=0;j<2&&i+j<facts.length;j++){const x=M+j*(CW/2+8),[k,v]=facts[i+j];font(8.5,false,C.mute);doc.text(T(k),x,y+9);font(12,true,C.ink);doc.text(T(v),x,y+25);}y+=36;}
+    y+=6;const cx=[M+10,M+CW-120,M+CW-10],hdr=()=>{doc.setFillColor(...C.tan);doc.rect(M,y,CW,20,"F");font(7.5,true,C.ink);spaced("DEPARTMENT",cx[0],y+13,1);spaced("DEGREES OFF STRATEGY",cx[1],y+13,1,true);spaced("PEOPLE",cx[2],y+13,1,true);y+=20;};
+    need(60);hdr();
+    st.depts.forEach((d,i)=>{if(y+18>BOT){page();hdr();}if(i%2){doc.setFillColor(...mix(C.tan,.35));doc.rect(M,y,CW,18,"F");}font(9.5,false,C.ink);doc.text(doc.splitTextToSize(T(d.name||"Untitled"),cx[1]-cx[0]-150)[0],cx[0],y+12.5);doc.text(T(clamp(d.ang,0,90)+"\u00b0"),cx[1],y+12.5,{align:"right"});doc.text(f0(d.mag),cx[2],y+12.5,{align:"right"});y+=18;});
+    need(22);doc.setDrawColor(...C.ink);doc.setLineWidth(.7);doc.line(M,y,M+CW,y);font(9.5,true,C.ink);doc.text("Total",cx[0],y+13.5);doc.text(T($("avgO").textContent+" average"),cx[1],y+13.5,{align:"right"});doc.text(f0(R.L),cx[2],y+13.5,{align:"right"});y+=30;}
+
+  // how the model works: the notes shown on the page, in two columns
+  if(BOT-y<190)page();heading("How the model works");
+  {const gw=(CW-24)/2,units=[];
+    [...document.querySelectorAll(".how>div")].filter(d=>!d.hidden).forEach((d,si)=>{
+      units.push({gap:si?15:0,L:lay([{t:d.querySelector("b").textContent,c:C.ink,b:true}],gw,9.5),sz:9.5,lh:12.5,keep:true});
+      [...d.querySelectorAll("p")].forEach((p,pi)=>units.push({gap:pi?6:3,L:lay([{t:p.textContent,c:C.mute,b:false}],gw,8.5),sz:8.5,lh:11.5}));});
+    // whole sections: a section never splits across a column or a page
+    const secs=[];units.forEach(u=>{if(u.keep)secs.push({gap:u.gap,parts:[]});secs[secs.length-1].parts.push(u);});
+    secs.forEach(sc=>{sc.h=sc.parts.reduce((a,u,k)=>a+(k?u.gap:0)+u.L.length*u.lh,0);});
+    const rest=i=>secs.slice(i).reduce((a,sc,k)=>a+(k?15:0)+sc.h,0);
+    let top=y,c=0,cy=y,half=rest(0)/2;
+    secs.forEach((sc,i)=>{let g=cy>top?15:0;
+      // column one takes sections until it holds about half of what is left; column two takes the rest
+      if(c===0&&cy>top&&(cy+g+sc.h>BOT||cy-top+g+sc.h/2>half)){c=1;cy=top;g=0;}
+      if(cy+g+sc.h>BOT){page();top=y;c=0;cy=y;g=0;half=rest(i)/2;}
+      cy+=g;const x=M+c*(gw+24);
+      sc.parts.forEach((u,k)=>{if(k)cy+=u.gap;drawLines(u.L,x,cy+u.sz*.8,u.sz,u.lh);cy+=u.L.length*u.lh;});});
+    y=c?BOT:cy;}
+
+  // footer on every page
+  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...C.tan);doc.setLineWidth(.8);doc.line(M,PH-42,PW-M,PH-42);font(7.5,false,C.mute);
+    const rt=`Flag & Frontier  \u00b7  Page ${i} of ${n}`,tail=`  \u00b7  ${date}`;doc.text(rt,PW-M,PH-28,{align:"right"});
+    doc.text(clip("The Cost of Misalignment Estimator  \u00b7  ",200)+clip(name||"Your company",CW-doc.getTextWidth(rt)-doc.getTextWidth(T("The Cost of Misalignment Estimator  \u00b7  "+tail))-24)+T(tail),M,PH-28);}
+  return doc;
+}
+$("exp").addEventListener("pointerenter",()=>{loadPDF().catch(()=>{});},{once:true});
+$("exp").addEventListener("focus",()=>{loadPDF().catch(()=>{});},{once:true});
+$("exp").addEventListener("click",async()=>{
+  const btn=$("exp"),lab=btn.querySelector("span"),msg=$("expMsg");if(btn.disabled)return;
+  if(!(R&&R.L>0)){msg.textContent="Add a department first.";return;}
+  btn.disabled=true;lab.textContent="Preparing PDF\u2026";msg.textContent="";
+  try{
+    const dl=await getDL();if(dl===null){msg.textContent="Saving files isn\u2019t available in this view.";return;}
+    const lib=await loadPDF(),doc=await buildPDF(lib.jsPDF),now=new Date(),ymd=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+    const fn=(`The Cost of Misalignment Estimator - ${st.name.trim()?st.name.trim()+" - ":""}${ymd}`).replace(/[^\p{L}\p{N} ._-]/gu,"").replace(/\s+/g," ").trim()+".pdf",blob=doc.output("blob");
+    if(dl){try{await dl.save({filename:fn,data:blob});}catch(e){const c=e&&e.code;
+        msg.textContent=c==="declined"?"":c==="host_unavailable"?"This app can\u2019t save files. Open the model in a browser or on a computer to export it.":c==="rate_limited"?"A save is already waiting for your answer.":"The PDF couldn\u2019t be saved. Please try again.";}}
+    else{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);}
+  }catch(e){msg.textContent=pdfP===null?"The PDF tool couldn\u2019t load. Check your connection and try again.":"Something went wrong making the PDF. Please try again.";console.error(e);}
+  finally{btn.disabled=false;lab.textContent="Export PDF report";}
+});
+syncTop();
+build();render();
+}
+
+(()=>{const lc=document.querySelector(".lcol");const fit=()=>{lc.style.top=Math.min(12,innerHeight-lc.offsetHeight-12)+"px";};
+  addEventListener("resize",fit);new ResizeObserver(fit).observe(lc);fit();})();
+</script>
+<script>
+/* When embedded on flagandfrontier.com, tell the page how tall the tool is so the frame never scrolls */
+(function(){if(window.parent===window)return;let last=0;const send=()=>{const h=Math.ceil(document.documentElement.getBoundingClientRect().height);if(h&&h!==last){last=h;parent.postMessage({type:"fnf-estimator-height",height:h},"*");}};
+try{new ResizeObserver(send).observe(document.documentElement);}catch(e){setInterval(send,500);}addEventListener("load",send);send();})();
+</script>
+</body>
+</html>
