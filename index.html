@@ -462,6 +462,14 @@ input[type=range]{width:100%;height:30px;margin:2px 0 0;accent-color:var(--coral
 @media(max-width:1000px){.app,.top .wrap{padding-inline:2rem}}
 @media(max-width:600px){.app,.top .wrap{padding-inline:16px}}
 
+/* with both scenarios on, the inputs + CTA column and the results column end at the same line */
+@media(min-width:1001px){
+  .app.both .lcol{position:static;align-self:stretch;display:flex;flex-direction:column}
+  .app.both .lcol .inp{flex:1 1 auto}
+  .app.both .lcol .inp .expw{margin-top:auto;padding-top:18px}
+  .app.both .out .sumw{margin-top:auto;padding-top:16px}
+}
+
 /* On flagandfrontier.com the site nav and hero replace the tool banner, and the page background shows through */
 html.embedded header.top{display:none}
 html.embedded,html.embedded body{background:transparent}
@@ -476,18 +484,17 @@ html.embedded,html.embedded body{background:transparent}
   <div class="layers"><button type="button" class="switch ai" id="aiOn" role="switch" aria-checked="false"><i></i><span>AI-powered teams</span></button><button type="button" class="switch al" id="alOn" role="switch" aria-checked="false"><i></i><span>Alignment effort</span></button></div>
   <div class="cotop">
     <h3 class="lbl">Company details</h3>
-    <p class="help">Start here by adding some basic information about your company.</p>
+    <p class="help">Start here by adding some basic details.</p>
     <label class="field cname" for="cname">Company name<span class="box"><input type="text" id="cname" autocomplete="organization" placeholder="Your company"></span></label>
     <div class="cgrid"><label class="field" for="rev">Annual revenue ($M)<span class="box stepbox"><button type="button" class="sb" data-k="rev" data-d="-1000000" aria-label="Decrease revenue by $1M">−</button>$<input type="text" inputmode="decimal" autocomplete="off" class="mill" id="rev"><button type="button" class="sb" data-k="rev" data-d="1000000" aria-label="Increase revenue by $1M">+</button></span></label>
         <label class="field" for="cpp">Cost per employee, per year<span class="box stepbox"><button type="button" class="sb" data-k="cpp" data-d="-10000" aria-label="Decrease cost per employee by $10,000">−</button>$<input type="text" inputmode="numeric" autocomplete="off" class="money" data-k="cpp" id="cpp"><button type="button" class="sb" data-k="cpp" data-d="10000" aria-label="Increase cost per employee by $10,000">+</button></span></label></div>
   </div>
   <h3 class="lbl">Departmental alignment</h3>
   <div class="help">
-    <p>Each of your departments is listed below. Use the toggle to add or remove departments. Click on a department name to change it.</p>
-    <p>Then, look at the two numbers next to each department.</p>
-    <p>"Degrees" means how <em>misaligned</em> that department is with the company strategy. 0° means perfect alignment, 90° means complete misalignment.</p>
+    <p>Use the toggle to add or remove departments for your company. Click on the name to change it.</p>
+    <p>"Degrees" means how misaligned that department is with the company strategy. 0° means perfect alignment, 90° means complete misalignment.</p>
     <p>"People" is the number of employees in that department.</p>
-    <p>Adjust both numbers to reflect your business as closely as you can estimate.</p>
+    <p>Adjust both numbers to reflect your business.</p>
   </div>
   <div class="hrow dtools"><div class="tools"><span class="step"><button type="button" id="minus" aria-label="Remove a department">−</button><span id="count">10</span><button type="button" id="plus" aria-label="Add a department">+</button></span>
     <button type="button" class="btn" id="rand">Randomize</button><button type="button" class="btn" id="reset">Reset Alignment</button></div></div>
@@ -706,7 +713,7 @@ function layer2(){
     C3(ch("operational cost",b.op-a.op),sgH(b.op-a.op),nw(a.op))+O("")+
     C3(Math.abs(b.left-a.left)<1e3?"Change in opportunity cost":b.left-a.left<0?"Opportunity cost increase":"Opportunity cost recovered",sgH(b.left-a.left),nw(a.left))+O("=")+
     C3(ch("costs",-a.dmis,"Gross "),sgH(-a.dmis),`New total cost: ${sgH(-a.tot)} per year`)+
-    S("Change in outcomes",isFinite(dRev)?sgH(dRev):"—","Actual change in revenue vs today","",4)+
+    S("Change in revenue",isFinite(dRev)?sgH(dRev):"—","Actual change in revenue vs today","",4)+
     S("AI spend",sgH(-a.spend),"","",5)+
     O("=","grid-column:4;grid-row:6")+
     S(!(net<0)?"Value created":"Value lost",isFinite(net)?sgH(net):"—","","net",6));
@@ -728,7 +735,7 @@ function drawMain(opt){
   // vertical span covers every path drawn (today, AI, aligned), so a taller AI path is never cut off
   const sp=P.map(q=>{let t=0,b=0;for(const z of[q.s,aiP,ov])if(z)for(const pt of z.p){t=Math.max(t,pt[1]);b=Math.min(b,pt[1]);}return[t,b];});
   const single=P.length===1,wideLab=!opt&&single&&W>=900&&innerWidth<=1000,padR=wideLab?270:18,avail=opt?0:innerWidth>1000?Math.max(240,innerHeight-(box.getBoundingClientRect().top+scrollY)-14,(aiOn()||alignOn())?innerHeight*.6:0):0;
-  const nar=W<560,pad=18,head=single?(wideLab?12:58):nar?52:34,foot=50+24*((aiOn()?1:0)+(alignOn()?1:0)),minP=20,maxH=opt?opt.H:avail>150?avail:aiOn()?Math.max(420,Math.min(760,innerHeight*.8)):Math.max(300,Math.min(560,innerHeight*.65)),ys=sp.reduce((a,[t,b])=>a+t-b,0);
+  const nar=W<560,pad=32,head=single?(wideLab?12:58):nar?52:34,foot=50+24*((aiOn()?1:0)+(alignOn()?1:0)),minP=20,maxH=opt?opt.H:avail>150?avail:aiOn()?Math.max(420,Math.min(760,innerHeight*.8)):Math.max(300,Math.min(560,innerHeight*.65)),ys=sp.reduce((a,[t,b])=>a+t-b,0);
   const n=P.length,fixed=n*(head+foot)+16;let s=(W-pad-padR)/((x1-x0)||1);
   if(ys>0&&s*ys+fixed+n*minP>maxH)s=Math.max(1e-4,(maxH-fixed-n*minP)/ys);
   const sx=s,X=x=>pad+(x-x0)*sx;let y=4,out="";
@@ -773,18 +780,25 @@ function drawMain(opt){
       else r+=`<line x1="${xa}" x2="${xb}" y1="${by}" y2="${by}" stroke="var(--mute)"/>`;return r;};
     if(single)out+=costLabels(q,X,Y,base,ex,y,wideLab,W,ov,aiP,alT);
     // one row per state shown: its outcome as a bracket, then its opportunity cost as a bar, each on its own line so none overlap
-    const rows=[[q.s,"var(--opc)","CURRENT STATE"]];
-    if(single&&aiP)rows.push([aiP,"var(--aic)","WITH AI-POWERED TEAMS"]);
-    if(single&&ov)rows.push([ov,"var(--alc)",aiP?"AI + ALIGNMENT EFFORT":"WITH ALIGNMENT EFFORT"]);
-    const plain=t=>t.replace(/<[^>]+>/g,""),fit=t=>plain(t).length*8.1+24;
+    const rows=[[q.s,"var(--opc)","Current State"]];
+    if(single&&aiP)rows.push([aiP,"var(--aic)","With AI-Powered Teams"]);
+    if(single&&ov)rows.push([ov,"var(--alc)",aiP?"AI + Alignment Effort":"With Alignment Effort"]);
+    const plain=t=>t.replace(/<[^>]+>/g,""),fit=t=>plain(t).length*7+24;
     rows.forEach(([z,col,name],i)=>{const yy=by+i*24,xo=X(z.O),xl=X(z.L),rv=usd(z.rev),oc=sgS(-z.left);
       if(i>0)out+=`<line x1="${xo}" x2="${xo}" y1="${base+3}" y2="${yy+6}" stroke="${col}" stroke-width="1" stroke-dasharray="2 3"/>`;
-      const xa=X(0),xb=xo-4,labs=[`${name}: OUTCOME ${rv} · OPPORTUNITY COST ${oc} PER YEAR`,`${name}: ${rv} OUTCOME · ${oc} OPP. COST PER YEAR`,`${rv} OUTCOME · ${oc} OPP. COST PER YEAR`,`${rv} · ${oc} PER YEAR`],l=labs.find(t=>xb-xa>fit(t)+30)||"";
+      const xa=X(0),xb=xo-4,labs=[`${name}: ${rv} Revenue · Opportunity Cost ${oc}`,`${name}: ${rv} Revenue · ${oc} Opp. Cost`,`${rv} Revenue · ${oc} Opp. Cost`,`${rv} · ${oc}`],l=labs.find(t=>xb-xa>fit(t)+30)||"";
       out+=`<line x1="${xa}" x2="${xa}" y1="${yy-5}" y2="${yy+5}" stroke="${col}"/><polyline points="${xb-7},${yy-4} ${xb},${yy} ${xb-7},${yy+4}" fill="none" stroke="${col}"/>`;
-      if(l){const tw=fit(l),m=(xa+xb)/2;out+=`<line x1="${xa}" x2="${m-tw/2}" y1="${yy}" y2="${yy}" stroke="${col}"/><line x1="${m+tw/2}" x2="${xb}" y1="${yy}" y2="${yy}" stroke="${col}"/><text x="${m}" y="${yy+4}" text-anchor="middle" font-size="11" letter-spacing="1.4" font-weight="500" fill="${col==="var(--aic)"?"var(--aitx)":col}">${l}</text>`;}
+      if(l){const tw=fit(l),m=(xa+xb)/2;out+=`<line x1="${xa}" x2="${m-tw/2}" y1="${yy}" y2="${yy}" stroke="${col}"/><line x1="${m+tw/2}" x2="${xb}" y1="${yy}" y2="${yy}" stroke="${col}"/><text x="${m}" y="${yy+4}" text-anchor="middle" font-size="12" letter-spacing=".2" font-weight="500" fill="${col==="var(--aic)"?"var(--aitx)":col}">${l}</text>`;}
       else out+=`<line x1="${xa}" x2="${xb}" y1="${yy}" y2="${yy}" stroke="${col}"/>`;
       if(xl-xo>=1)out+=`<line x1="${xo}" x2="${xl}" y1="${yy}" y2="${yy}" stroke="${col}" stroke-width="4"/><line x1="${xl}" x2="${xl}" y1="${yy-5}" y2="${yy+5}" stroke="${col}" stroke-width="1.5"/>`;});
     y=by+rows.length*24+4;
+    // axis titles: "Operational Cost" up the left edge, "Revenue" centred under the axis, then the per-year note bottom right
+    if(single){const pTop=base-Math.max(0,t)*s,cy=Math.max(62,Math.min(base-6-52,(pTop+base)/2)),ax0=X(0),ax1=X(x1),tw=52,note="All numbers are per year estimates",nw=note.length*6.1;
+      out+=`<text class="axt" transform="translate(13,${cy}) rotate(-90)" text-anchor="middle" font-size="12" font-weight="600" letter-spacing=".3" fill="var(--mute)">Operational Cost</text>`;
+      const mid=(ax0+ax1)/2,oneRow=mid+tw/2+20<ax1-nw;
+      out+=`<text class="axt" x="${mid}" y="${y+16}" text-anchor="middle" font-size="12" font-weight="600" letter-spacing=".3" fill="var(--mute)">Revenue</text>`;
+      out+=`<text class="axn" x="${ax1}" y="${oneRow?y+16:y+36}" text-anchor="end" font-size="11.5" fill="var(--mute)">${note}</text>`;
+      y+=oneRow?24:44;}
   });
   const svgT=`<svg width="${W}" height="${Math.ceil(y)}" viewBox="0 0 ${W} ${Math.ceil(y)}" role="img">${out}</svg>`;
   if(opt)return{svg:svgT,h:Math.ceil(y),miss:single?chartMiss.slice():[]};
@@ -956,6 +970,7 @@ function sums(){
     $("sumALt").innerHTML=`In these conditions, alignment effort creates an additional ${G(add)} per year in value`+(ai&&isFinite(a.net)?`, for a total of ${G(a.net+add)} per year in value created, on top of AI.`:".");}
 }
 function render(){
+  {const ap=document.querySelector(".app");if(ap)ap.classList.toggle("both",!!(aiOn()&&alignOn()));}
   $("alignO").textContent=st.align+"%";
   for(const id of["ai","eff","align"]){const r=$(id);r.style.setProperty("--fill",((r.value-r.min)/(r.max-r.min)*100)+"%");}
   $("aiO").textContent=st.ai>0?"+"+st.ai+"%":st.ai<0?"−"+(-st.ai)+"%":"0%";$("effO").textContent=st.eff>0?"+"+st.eff+"%":st.eff<0?"−"+(-st.eff)+"%":"0%";
