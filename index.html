@@ -1043,7 +1043,7 @@ async function buildPDF(jsPDF){
   const clip=(t,w)=>{t=T(t);if(doc.getTextWidth(t)<=w)return t;while(t.length>1&&doc.getTextWidth(t+"\u2026")>w)t=t.slice(0,-1);return t.trimEnd()+"\u2026";};
   const need=h=>{if(y+h>BOT)page();};
   // text runs from the page's own sentences, so the report says exactly what the tool says
-  const runs=(el,c,bold)=>{const out=[];const walk=(n,col,b)=>{for(const k of n.childNodes){if(k.nodeType===3)out.push({t:k.nodeValue,c:col,b});else if(k.nodeType===1){const cl=k.classList,p=cl.contains("pos"),ng=cl.contains("neg");walk(k,p?C.pos:ng?C.neg:col,b||p||ng||k.tagName==="B");}}};walk(el,c,!!bold);return out;};
+  const runs=(el,c,bold,figB=true)=>{const out=[];const walk=(n,col,b)=>{for(const k of n.childNodes){if(k.nodeType===3)out.push({t:k.nodeValue,c:col,b});else if(k.nodeType===1){const cl=k.classList,p=cl.contains("pos"),ng=cl.contains("neg");walk(k,p?C.pos:ng?C.neg:col,b||(figB&&(p||ng))||k.tagName==="B");}}};walk(el,c,!!bold);return out;};
   const lay=(rs,w,sz)=>{const toks=[];for(const r of rs)for(const q of T(r.t).split(/(\s+)/))if(q)toks.push({t:/^\s+$/.test(q)?" ":q,c:r.c,b:r.b});
     doc.setFontSize(sz);const mw=t=>{doc.setFont("helvetica",t.b?"bold":"normal");return doc.getTextWidth(t.t);};const lines=[[]];let lw=0;
     for(const t of toks){const L=lines[lines.length-1];t.w=mw(t);
@@ -1082,9 +1082,9 @@ async function buildPDF(jsPDF){
     drawLines(L,M,y+11*.8,11,15.5);y+=L.length*15.5+14;}
 
   // page 1: the findings in words, then the picture
-  block(SEC.cs,[para(runs($("finding"),C.opc,true),15,19,6),para(runs($("sub"),C.opc),10,14)]);
-  if(ai&&$("sumAIt").textContent)block(SEC.ai,[para(runs($("sumAIt"),C.aitx),11.5,16)]);
-  if(al&&$("sumALt").textContent)block(SEC.al,[para(runs($("sumALt"),C.alc),11.5,16)]);
+  block(SEC.cs,[para(runs($("finding"),C.opc,false,false),10,14,6),para(runs($("sub"),C.opc,false,false),10,14)]);
+  if(ai&&$("sumAIt").textContent)block(SEC.ai,[para(runs($("sumAIt"),C.aitx,false,false),10,14)]);
+  if(al&&$("sumALt").textContent)block(SEC.al,[para(runs($("sumALt"),C.alc,false,false),10,14)]);
   {const r=chartFit(),lgOn=ai||al,capL=lgOn?[]:lay([{t:$("cap").textContent,c:C.mute,b:false}],CW,9),
       top=(capL.length?capL.length*12+6:0)+(lgOn?20:0)+16+r.miss.length*14;
     // full width when it fits; a little narrower rather than splitting it off; otherwise it starts the next page
