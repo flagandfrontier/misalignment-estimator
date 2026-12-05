@@ -979,7 +979,7 @@ function sums(){
   $("sumAI").hidden=!ai;$("sumAL").hidden=!al;
   if(ai&&isFinite(a.net))$("sumAIt").innerHTML=`In these conditions, AI ${a.net<0?"loses":"creates"} ${G(a.net)} per year, and leaves ${R0(a.tot)} per year on the table.`;
   if(al){const f=ai?a:b,t=ai?c:d,add=f.tot-t.tot;$("sumALh").textContent=ai?"Alignment effort, on top of AI":"Alignment effort";
-    $("sumALt").innerHTML=`In these conditions, alignment effort creates an additional ${G(add)} per year in value`+(ai&&isFinite(a.net)?`, for a total of ${G(a.net+add)} per year in value created, on top of AI.`:".");}
+    $("sumALt").innerHTML=`In these conditions, alignment effort creates an additional ${G(add)} per year in value`+(ai&&isFinite(a.net)?` (on top of AI), for a total of ${G(a.net+add)} per year in value created (including AI).`:".");}
 }
 function render(){
   {const ap=document.querySelector(".app");if(ap)ap.classList.toggle("both",!!(aiOn()&&alignOn()));}
