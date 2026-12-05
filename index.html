@@ -14,12 +14,12 @@
    COLOUR white ground, beige band; teal = today and AI + alignment, coral = AI alone, grey = today beside the AI paths
    TYPE Inter Tight display + Inter text
    LAYOUT finding + equation; AI switch and its table; picture left, company inputs right; notes folded away */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1f2120);--ink:light-dark(#000000,#ffffff);--mute:light-dark(#75756b,#e1e2d6);--band:light-dark(#e1e2d6,#000000);--line:light-dark(#75756b,#75756b);--panel:light-dark(#e1e2d6,#000000);--teal:light-dark(#314e51,#81b7be);--opc:light-dark(#5d382b,#c4a092);--ppc:var(--opc);--aic:light-dark(#9f8e4e,#cbbb78);--aishade:#9f8e4e;--aitx:light-dark(#796d40,#cbbb78);--alc:light-dark(#314e51,#81b7be);--alshade:#81b7be;--coral:light-dark(#314e51,#81b7be);--gray:light-dark(#75756b,#e1e2d6);--gfill:light-dark(#e3e5e0,#2b302d);--tfill:light-dark(#d2e2e1,#22403e);--cfill:light-dark(#f9d9cd,#4b3028)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1f2120);--page:light-dark(#f7f8f5,#1f2120);--ink:light-dark(#000000,#ffffff);--mute:light-dark(#75756b,#e1e2d6);--band:light-dark(#e1e2d6,#000000);--line:light-dark(#75756b,#75756b);--panel:light-dark(#e1e2d6,#000000);--teal:light-dark(#314e51,#81b7be);--opc:light-dark(#5d382b,#c4a092);--ppc:var(--opc);--aic:light-dark(#9f8e4e,#cbbb78);--aishade:#9f8e4e;--aitx:light-dark(#796d40,#cbbb78);--alc:light-dark(#314e51,#81b7be);--alshade:#81b7be;--coral:light-dark(#314e51,#81b7be);--gray:light-dark(#75756b,#e1e2d6);--gfill:light-dark(#e3e5e0,#2b302d);--tfill:light-dark(#d2e2e1,#22403e);--cfill:light-dark(#f9d9cd,#4b3028)}
 :root{--ofill:color-mix(in srgb,var(--opc) 20%,var(--bg));--aifill:color-mix(in srgb,var(--aic) 18%,var(--bg));--alfill:color-mix(in srgb,var(--alshade) 50%,var(--bg))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+body{background:var(--page);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
 .wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
 button,input{font:inherit;color:inherit}
@@ -448,7 +448,21 @@ input[type=range]{width:100%;height:30px;margin:2px 0 0;accent-color:var(--coral
 .lcol .inp .layers,.lcol .inp .cotop{border-bottom:1px solid rgba(31,33,32,.2);padding-bottom:22px;margin-bottom:22px}
 .lcol .inp .scn{margin:0 0 12px}
 
-/* On flagandfrontier.com the site nav and hero replace the tool banner */
+/* help text sits in a quiet callout so it reads apart from the labels */
+.lcol .inp .help{margin:0 0 14px;padding:10px 12px;border:1px solid rgba(31,33,32,.14);border-radius:8px;background:rgba(255,255,255,.42);font-size:13px;line-height:1.5;color:rgba(31,33,32,.82)}
+.lcol .inp .help p{margin:0}
+.lcol .inp .help p+p{margin-top:8px}
+.lcol .inp .help em{font-style:italic}
+.lcol .inp .dtools{margin-bottom:12px}
+/* summary boxes sit right under the chart instead of dropping to the bottom of the inputs column */
+.out .pic{flex:none}
+/* side margins */
+.app{padding-inline:4rem}
+.top .wrap{padding-inline:4rem}
+@media(max-width:1000px){.app,.top .wrap{padding-inline:2rem}}
+@media(max-width:600px){.app,.top .wrap{padding-inline:16px}}
+
+/* On flagandfrontier.com the site nav and hero replace the tool banner, and the page background shows through */
 html.embedded header.top{display:none}
 html.embedded,html.embedded body{background:transparent}
 </style>
@@ -458,18 +472,25 @@ html.embedded,html.embedded body{background:transparent}
 <aside class="inp" aria-label="Inputs">
   <h2 class="inhead">Update These Numbers to Reflect Your Business</h2>
   <h3 class="lbl">Scenarios</h3>
-  <p class="small scn">Toggle these to explore different alignment scenarios.</p>
+  <p class="help scn">Toggle these to explore different alignment scenarios.</p>
   <div class="layers"><button type="button" class="switch ai" id="aiOn" role="switch" aria-checked="false"><i></i><span>AI-powered teams</span></button><button type="button" class="switch al" id="alOn" role="switch" aria-checked="false"><i></i><span>Alignment effort</span></button></div>
   <div class="cotop">
-    <h3 class="lbl">Company</h3>
+    <h3 class="lbl">Company details</h3>
+    <p class="help">Start here by adding some basic information about your company.</p>
     <label class="field cname" for="cname">Company name<span class="box"><input type="text" id="cname" autocomplete="organization" placeholder="Your company"></span></label>
     <div class="cgrid"><label class="field" for="rev">Annual revenue ($M)<span class="box stepbox"><button type="button" class="sb" data-k="rev" data-d="-1000000" aria-label="Decrease revenue by $1M">−</button>$<input type="text" inputmode="decimal" autocomplete="off" class="mill" id="rev"><button type="button" class="sb" data-k="rev" data-d="1000000" aria-label="Increase revenue by $1M">+</button></span></label>
         <label class="field" for="cpp">Cost per employee, per year<span class="box stepbox"><button type="button" class="sb" data-k="cpp" data-d="-10000" aria-label="Decrease cost per employee by $10,000">−</button>$<input type="text" inputmode="numeric" autocomplete="off" class="money" data-k="cpp" id="cpp"><button type="button" class="sb" data-k="cpp" data-d="10000" aria-label="Increase cost per employee by $10,000">+</button></span></label></div>
   </div>
-  <div class="hrow"><h3 class="lbl">Departments</h3>
-    <div class="tools"><span class="step"><button type="button" id="minus" aria-label="Remove a department">−</button><span id="count">10</span><button type="button" id="plus" aria-label="Add a department">+</button></span>
+  <h3 class="lbl">Departmental alignment</h3>
+  <div class="help">
+    <p>Each of your departments is listed below. Use the toggle to add or remove departments. Click on a department name to change it.</p>
+    <p>Then, look at the two numbers next to each department.</p>
+    <p>"Degrees" means how <em>misaligned</em> that department is with the company strategy. 0° means perfect alignment, 90° means complete misalignment.</p>
+    <p>"People" is the number of employees in that department.</p>
+    <p>Adjust both numbers to reflect your business as closely as you can estimate.</p>
+  </div>
+  <div class="hrow dtools"><div class="tools"><span class="step"><button type="button" id="minus" aria-label="Remove a department">−</button><span id="count">10</span><button type="button" id="plus" aria-label="Add a department">+</button></span>
     <button type="button" class="btn" id="rand">Randomize</button><button type="button" class="btn" id="reset">Reset Alignment</button></div></div>
-  <p class="small">Degrees means how misaligned the department is with the company strategy. 0° means perfect alignment, 90° means complete misalignment.</p>
   <div class="dgrid"><div class="drow hd"><span></span><span>Department</span><span>Degrees</span><span>People</span></div></div>
   <div class="dgrid" id="depts"></div>
   <div class="drow tot"><span></span><label for="emp">Total employees</label><span></span><input class="num" type="text" inputmode="numeric" autocomplete="off" id="emp" aria-label="Total employees, split randomly across departments"></div>
@@ -799,7 +820,7 @@ function costLabels(q,X,Y,base,ex,top,wide,W,ov,ai,alT){
       const yc=Math.max(top+bh/2,base-above(c,bw)-bh/2-24),bx=[c-bw/2,yc-bh/2,c+bw/2,yc+bh/2];
       if(!busy.some(b=>hit(b,bx))){pick={c,yc,bx};break;}if(!pick&&!strict)pick={c,yc,bx};}
     if(!pick)return null;const{c,yc,bx}=pick,ty=tgt(c);busy.push(bx);
-    return`<line x1="${c}" y1="${yc+bh/2+2}" x2="${c}" y2="${ty}" stroke="${col}" stroke-width="1.4"/><circle cx="${c}" cy="${ty}" r="3.2" fill="${col}"/>`+lab({v:[t,fs,fs,bw,bh,v],c,yc},col,"var(--bg)");};
+    return`<line x1="${c}" y1="${yc+bh/2+2}" x2="${c}" y2="${ty}" stroke="${col}" stroke-width="1.4"/><circle cx="${c}" cy="${ty}" r="3.2" fill="${col}"/>`+lab({v:[t,fs,fs,bw,bh,v],c,yc},col,"var(--page)");};
   const above=(c,bw)=>{let dn=0;for(const x of[c-bw/2,c+bw/2,...vx.filter(x=>x>c-bw/2&&x<c+bw/2)])dn=Math.max(dn,hCur(x),hAi(x),hOv(x));return dn;};
   // alignment work is measured against AI alone when AI is on, otherwise against today
   const fb=ai||q.s,hiF=ai?hAi:hCur,sm=W<560;let capS="",capBox=null;
