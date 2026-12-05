@@ -470,6 +470,13 @@ input[type=range]{width:100%;height:30px;margin:2px 0 0;accent-color:var(--coral
   .app.both .out .sumw{margin-top:auto;padding-top:16px}
 }
 
+.pic .pnote{margin:0 0 6px;font-size:13px;line-height:1.4;color:var(--mute)}
+.pic .pnote em{font-style:italic}
+/* "How the model works": spacing lives inside each section (padding, not margin) and each section is one
+   unbreakable block, so Safari starts every column at the same top line */
+.how>div{display:inline-block;width:100%;vertical-align:top;margin:0;padding-bottom:26px}
+.how>div:last-child{padding-bottom:0;margin:0}
+
 /* On flagandfrontier.com the site nav and hero replace the tool banner, and the page background shows through */
 html.embedded header.top{display:none}
 html.embedded,html.embedded body{background:transparent}
@@ -478,7 +485,7 @@ html.embedded,html.embedded body{background:transparent}
 <div class="app">
 <div class="lcol">
 <aside class="inp" aria-label="Inputs">
-  <h2 class="inhead">Update These Numbers to Reflect Your Business</h2>
+  <h2 class="inhead">Start Here</h2>
   <h3 class="lbl">Scenarios</h3>
   <p class="help scn">Toggle these to explore different alignment scenarios.</p>
   <div class="layers"><button type="button" class="switch ai" id="aiOn" role="switch" aria-checked="false"><i></i><span>AI-powered teams</span></button><button type="button" class="switch al" id="alOn" role="switch" aria-checked="false"><i></i><span>Alignment effort</span></button></div>
@@ -543,6 +550,7 @@ html.embedded,html.embedded body{background:transparent}
 <section class="pic">
   <p class="cap" id="cap">Each arrow is a department: its length is headcount, its angle is how misaligned the team is from the company strategy.</p>
   <p class="legend" id="legend"></p>
+  <p class="pnote" id="pnote"><em>All numbers are per year estimates</em></p>
   <p class="legend cnote" id="chartNote" hidden></p>
   <div id="main" aria-label="Arrow path for the company"></div>
 </section>
@@ -793,13 +801,16 @@ function drawMain(opt){
       else out+=`<line x1="${xa}" x2="${xb}" y1="${yy}" y2="${yy}" stroke="${col}"/>`;
       if(xl-xo>=1)out+=`<line x1="${xo}" x2="${xl}" y1="${yy}" y2="${yy}" stroke="${col}" stroke-width="4"/><line x1="${xl}" x2="${xl}" y1="${yy-5}" y2="${yy+5}" stroke="${col}" stroke-width="1.5"/>`;});
     y=by+rows.length*24+4;
-    // axis titles: "Operational Cost" up the left edge, "Revenue" centred under the axis, then the per-year note bottom right
-    if(single){const pTop=base-Math.max(0,t)*s,cy=Math.max(62,Math.min(base-6-52,(pTop+base)/2)),ax0=X(0),ax1=X(x1),tw=52,note="All numbers are per year estimates",nw=note.length*6.1;
-      out+=`<text class="axt" transform="translate(13,${cy}) rotate(-90)" text-anchor="middle" font-size="12" font-weight="600" letter-spacing=".3" fill="var(--mute)">Operational Cost</text>`;
-      const mid=(ax0+ax1)/2,oneRow=mid+tw/2+20<ax1-nw;
-      out+=`<text class="axt" x="${mid}" y="${y+16}" text-anchor="middle" font-size="12" font-weight="600" letter-spacing=".3" fill="var(--mute)">Revenue</text>`;
-      out+=`<text class="axn" x="${ax1}" y="${oneRow?y+16:y+36}" text-anchor="end" font-size="11.5" fill="var(--mute)">${note}</text>`;
-      y+=oneRow?24:44;}
+    // axis titles, each set on a thin guide line with an arrowhead pointing the way its axis grows:
+    // "Operational Cost" up the left edge, "Revenue" along the bottom
+    if(single){const ax0=X(0),ax1=X(x1),ln=`stroke="var(--mute)" stroke-opacity=".55" stroke-width="1" fill="none"`;
+      const yb=base-2,yt=Math.max(8,Math.min(base-Math.max(0,t)*s,yb-160)),cy=(yt+yb)/2,yg=62,lx=12;
+      out+=`<line x1="${lx}" x2="${lx}" y1="${yb}" y2="${cy+yg}" ${ln}/><line x1="${lx}" x2="${lx}" y1="${cy-yg}" y2="${yt}" ${ln}/><polyline points="${lx-3.5},${yt+6} ${lx},${yt} ${lx+3.5},${yt+6}" ${ln}/>`;
+      out+=`<text class="axt" transform="translate(${lx+4.3},${cy}) rotate(-90)" text-anchor="middle" font-size="12" font-weight="600" letter-spacing=".3" fill="var(--mute)">Operational Cost</text>`;
+      const ry=y+16,rl=ry-4.3,mid=(ax0+ax1)/2,hw=36;
+      out+=`<line x1="${ax0}" x2="${mid-hw}" y1="${rl}" y2="${rl}" ${ln}/><line x1="${mid+hw}" x2="${ax1}" y1="${rl}" y2="${rl}" ${ln}/><polyline points="${ax1-6},${rl-3.5} ${ax1},${rl} ${ax1-6},${rl+3.5}" ${ln}/>`;
+      out+=`<text class="axt" x="${mid}" y="${ry}" text-anchor="middle" font-size="12" font-weight="600" letter-spacing=".3" fill="var(--mute)">Revenue</text>`;
+      y+=24;}
   });
   const svgT=`<svg width="${W}" height="${Math.ceil(y)}" viewBox="0 0 ${W} ${Math.ceil(y)}" role="img">${out}</svg>`;
   if(opt)return{svg:svgT,h:Math.ceil(y),miss:single?chartMiss.slice():[]};
@@ -815,7 +826,7 @@ let rz=0;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(drawMain,
 let chartMiss=[];
 function costLabels(q,X,Y,base,ex,top,wide,W,ov,ai,alT){
   chartMiss=[];
-  const p=q.s.p,o1="Operational cost",o2=`${sgS(-q.s.op)} per year`,p1=ov||ai?"Opportunity cost today":"Opportunity cost",p2=`${sgS(-q.s.left)} per year`;
+  const p=q.s.p,o1="Operational cost",o2=`${sgS(-q.s.op)}`,p1=ov||ai?"Opportunity cost today":"Opportunity cost",p2=`${sgS(-q.s.left)}`;
   const yAt=(pp,x)=>{if(x<pp[0][0]||x>pp[pp.length-1][0])return 0;for(let i=1;i<pp.length;i++){if(x<=pp[i][0]||i===pp.length-1){const[a,b]=[pp[i-1],pp[i]],w=b[0]-a[0];return w>1e-9?a[1]+(b[1]-a[1])*(x-a[0])/w:Math.max(a[1],b[1]);}}return 0;};
   const inv=px=>(px-X(0))/(X(1)-X(0)),hP=pp=>px=>base-Y(yAt(pp,inv(px))),zero=()=>0,hCur=hP(p),hOv=ov?hP(ov.p):zero,hAi=ai?hP(ai.p):zero;
   const vx=[...p,...(ov?ov.p:[]),...(ai?ai.p:[])].map(pt=>X(pt[0]));let r="";
@@ -843,7 +854,7 @@ function costLabels(q,X,Y,base,ex,top,wide,W,ov,ai,alT){
   // AI's bar runs from today's outcome to AI's; alignment's runs on from there. A second label stacks above the first.
   const capTag=(cl,cr,val,title,col,haloIn,hArea,over)=>{
     if(!(Math.abs(val)>=5e4&&cr-cl>=1))return null;
-    const fs=sm?12.5:14,bw=sm?132:Math.max(150,title.length*7.6+10),t2=`${sgS(val)} per year`,cm=cl+(cr-cl)*.3,ah=7;
+    const fs=sm?12.5:14,bw=sm?132:Math.max(150,title.length*7.6+10),t2=`${sgS(val)}`,cm=cl+(cr-cl)*.3,ah=7;
     capS+=`<line x1="${cl}" x2="${cr}" y1="${base-10}" y2="${base-10}" stroke="${col}" stroke-width="4"/>`;
     if(sm){chartMiss.push([col,title,t2]);return null;} // small screens: the figure is listed above the chart instead
     let lx,ly,anchor,sx,sy,box=null,lines=[title],f=fs;
@@ -1068,13 +1079,14 @@ async function buildPDF(jsPDF){
   if(ai&&$("sumAIt").textContent)block(SEC.ai,[para(runs($("sumAIt"),C.aitx),11.5,16)]);
   if(al&&$("sumALt").textContent)block(SEC.al,[para(runs($("sumALt"),C.alc),11.5,16)]);
   {const r=chartFit(),lgOn=ai||al,capL=lgOn?[]:lay([{t:$("cap").textContent,c:C.mute,b:false}],CW,9),
-      top=(capL.length?capL.length*12+6:0)+(lgOn?20:0)+r.miss.length*14;
+      top=(capL.length?capL.length*12+6:0)+(lgOn?20:0)+16+r.miss.length*14;
     // full width when it fits; a little narrower rather than splitting it off; otherwise it starts the next page
     let sc=CW/r.W;const room=BOT-y-top;if(r.h*sc>room){if(room/r.h>=sc*.8)sc=room/r.h;else page();}
     const png=await chartImage(r);let yy=y;
     if(capL.length){drawLines(capL,M,yy+9,9,12);yy+=capL.length*12+6;}
     if(lgOn){let x=M;const lg=[["Current state",C.opc]];if(ai)lg.push(["AI-powered teams",C.aic]);if(al)lg.push([ai?"AI + alignment effort":"Alignment effort",C.alc]);
       font(8.5,false,C.ink);for(const[t,c]of lg){doc.setFillColor(...c);doc.rect(x,yy+3,7,7,"F");doc.text(t,x+11,yy+10);x+=doc.getTextWidth(t)+26;}yy+=20;}
+    doc.setFont("helvetica","italic");doc.setFontSize(8.5);doc.setTextColor(...C.mute);doc.text("All numbers are per year estimates",M,yy+7);yy+=16;
     for(const[c,t,v]of r.miss){const col=rgb(c==="var(--aic)"?"var(--aitx)":c),m=v.match(/class="(pos|neg)">([^<]*)<\/tspan>(.*)$/),
         L=lay([{t:t+" ",c:col,b:false},...(m?[{t:m[2],c:m[1]==="pos"?C.pos:C.neg,b:true},{t:m[3].replace(/<[^>]+>/g,""),c:col,b:true}]:[{t:v.replace(/<[^>]+>/g,""),c:col,b:true}])],CW,9);drawLines(L,M,yy+9,9,12);yy+=L.length*12+2;}
     doc.addImage(png,"PNG",M,yy,r.W*sc,r.h*sc,undefined,"FAST");y=yy+r.h*sc+16;}
