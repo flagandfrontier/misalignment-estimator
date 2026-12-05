@@ -1071,11 +1071,15 @@ async function buildPDF(jsPDF){
 
   // header band: company and date
   doc.setFillColor(...C.tan);doc.rect(0,0,PW,114,"F");
-  font(7.5,true,C.ink);spaced("THE COST OF MISALIGNMENT ESTIMATOR",M,40,1.5);
+  font(7.5,true,C.ink);spaced("THE COST OF FRACTURED BELIEF",M,40,1.5);
   if(logo){const lw=150,lh=lw*13.4/185;doc.addImage(logo,"PNG",PW-M-lw,40-lh+1,lw,lh,undefined,"FAST");}else{font(8.5,false,C.ink);spaced("FLAG & FRONTIER",PW-M,40,2.2,true);}
   font(24,true,C.ink);doc.text(clip(name||"Your company",CW),M,75);
   font(10.5,false,C.mute);doc.text(T(date),M,95);
   y=136;
+
+  // the report opens with what it is about
+  {const L=lay([{t:"Fractured belief happens when your team is misaligned on strategy. It has a tangible cost. Here is your estimate of what those costs are today, what changes once your team starts moving faster with AI, and when strategic alignment is brought into focus.",c:C.ink,b:false}],CW,11);
+    drawLines(L,M,y+11*.8,11,15.5);y+=L.length*15.5+14;}
 
   // page 1: the findings in words, then the picture
   block(SEC.cs,[para(runs($("finding"),C.opc,true),15,19,6),para(runs($("sub"),C.opc),10,14)]);
@@ -1092,7 +1096,7 @@ async function buildPDF(jsPDF){
     doc.setFont("helvetica","italic");doc.setFontSize(8.5);doc.setTextColor(...C.mute);doc.text("All numbers are per year estimates",M,yy+7);yy+=16;
     for(const[c,t,v]of r.miss){const col=rgb(c==="var(--aic)"?"var(--aitx)":c),m=v.match(/class="(pos|neg)">([^<]*)<\/tspan>(.*)$/),
         L=lay([{t:t+" ",c:col,b:false},...(m?[{t:m[2],c:m[1]==="pos"?C.pos:C.neg,b:true},{t:m[3].replace(/<[^>]+>/g,""),c:col,b:true}]:[{t:v.replace(/<[^>]+>/g,""),c:col,b:true}])],CW,9);drawLines(L,M,yy+9,9,12);yy+=L.length*12+2;}
-    doc.addImage(png,"PNG",M,yy,r.W*sc,r.h*sc,undefined,"FAST");y=yy+r.h*sc+16;}
+    doc.addImage(png,"PNG",M+(CW-r.W*sc)/2,yy,r.W*sc,r.h*sc,undefined,"FAST");y=yy+r.h*sc+16;}
 
   // page 2: every figure, then the inputs behind them
   page();heading("The figures in detail");
@@ -1118,19 +1122,30 @@ async function buildPDF(jsPDF){
     const secs=[];units.forEach(u=>{if(u.keep)secs.push({gap:u.gap,parts:[]});secs[secs.length-1].parts.push(u);});
     secs.forEach(sc=>{sc.h=sc.parts.reduce((a,u,k)=>a+(k?u.gap:0)+u.L.length*u.lh,0);});
     const rest=i=>secs.slice(i).reduce((a,sc,k)=>a+(k?15:0)+sc.h,0);
-    let top=y,c=0,cy=y,half=rest(0)/2;
+    let top=y,c=0,cy=y,c1y=y,half=rest(0)/2;
     secs.forEach((sc,i)=>{let g=cy>top?15:0;
       // column one takes sections until it holds about half of what is left; column two takes the rest
-      if(c===0&&cy>top&&(cy+g+sc.h>BOT||cy-top+g+sc.h/2>half)){c=1;cy=top;g=0;}
-      if(cy+g+sc.h>BOT){page();top=y;c=0;cy=y;g=0;half=rest(i)/2;}
+      if(c===0&&cy>top&&(cy+g+sc.h>BOT||cy-top+g+sc.h/2>half)){c=1;c1y=cy;cy=top;g=0;}
+      if(cy+g+sc.h>BOT){page();top=y;c=0;cy=y;c1y=y;g=0;half=rest(i)/2;}
       cy+=g;const x=M+c*(gw+24);
       sc.parts.forEach((u,k)=>{if(k)cy+=u.gap;drawLines(u.L,x,cy+u.sz*.8,u.sz,u.lh);cy+=u.L.length*u.lh;});});
-    y=c?BOT:cy;}
+    y=c?Math.max(c1y,cy):cy;}
+
+  // closing call to action: the page's own CTA copy, with the contact link spelled out
+  {const url="https://www.flagandfrontier.com/contact",P=18,L=lay([{t:document.querySelector(".cta p").textContent.trim(),c:C.white,b:false}],CW-2*P,10.5),
+      h=P+L.length*15+12+14+P-4;
+    y+=22;if(y+h>BOT){page();}
+    doc.setFillColor(...C.ink);doc.roundedRect(M,y,CW,h,8,8,"F");
+    drawLines(L,M+P,y+P+10.5*.8,10.5,15);
+    const ly=y+P+L.length*15+12+10;font(10.5,true,[234,91,43]);doc.textWithLink(url,M+P,ly,{url});
+    y+=h;}
 
   // footer on every page
   const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...C.tan);doc.setLineWidth(.8);doc.line(M,PH-42,PW-M,PH-42);font(7.5,false,C.mute);
     const rt=`Flag & Frontier  \u00b7  Page ${i} of ${n}`,tail=`  \u00b7  ${date}`;doc.text(rt,PW-M,PH-28,{align:"right"});
-    doc.text(clip("The Cost of Misalignment Estimator  \u00b7  ",200)+clip(name||"Your company",CW-doc.getTextWidth(rt)-doc.getTextWidth(T("The Cost of Misalignment Estimator  \u00b7  "+tail))-24)+T(tail),M,PH-28);}
+    doc.text(clip("The Cost of Fractured Belief  \u00b7  ",200)+clip(name||"Your company",CW-doc.getTextWidth(rt)-doc.getTextWidth(T("The Cost of Fractured Belief  \u00b7  "+tail))-24)+T(tail),M,PH-28);
+    // the logo sits top right on every page (page one carries it in the header band)
+    if(i>1){if(logo){const lw=110,lh=lw*13.4/185;doc.addImage(logo,"PNG",PW-M-lw,22,lw,lh,undefined,"FAST");}else{font(7.5,false,C.ink);spaced("FLAG & FRONTIER",PW-M,30,1.8,true);}}}
   return doc;
 }
 $("exp").addEventListener("pointerenter",()=>{loadPDF().catch(()=>{});},{once:true});
@@ -1142,7 +1157,7 @@ $("exp").addEventListener("click",async()=>{
   try{
     const dl=await getDL();if(dl===null){msg.textContent="Saving files isn\u2019t available in this view.";return;}
     const lib=await loadPDF(),doc=await buildPDF(lib.jsPDF),now=new Date(),ymd=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
-    const fn=(`The Cost of Misalignment Estimator - ${st.name.trim()?st.name.trim()+" - ":""}${ymd}`).replace(/[^\p{L}\p{N} ._-]/gu,"").replace(/\s+/g," ").trim()+".pdf",blob=doc.output("blob");
+    const fn=(`The Cost of Fractured Belief - ${st.name.trim()?st.name.trim()+" - ":""}${ymd}`).replace(/[^\p{L}\p{N} ._-]/gu,"").replace(/\s+/g," ").trim()+".pdf",blob=doc.output("blob");
     if(dl){try{await dl.save({filename:fn,data:blob});}catch(e){const c=e&&e.code;
         msg.textContent=c==="declined"?"":c==="host_unavailable"?"This app can\u2019t save files. Open the model in a browser or on a computer to export it.":c==="rate_limited"?"A save is already waiting for your answer.":"The PDF couldn\u2019t be saved. Please try again.";}}
     else{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);}
