@@ -151,7 +151,7 @@ input[type=range]{width:100%;height:30px;margin:2px 0 0;accent-color:var(--coral
 </style>
 <style>
 .dock{display:none}
-@media(max-width:860px){.dock{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));font-size:14px;font-weight:500;border-top:1px solid var(--line)}.dock b{color:var(--opc)}body{padding-bottom:64px}}
+/* the fixed summary bar on small screens has been removed: .dock stays hidden at every width */
 .head{padding-block:clamp(18px,2.4vw,28px) 4px}
 .head h1{font-size:clamp(30px,3.4vw,44px);max-width:26ch}
 .sub{font-size:clamp(17px,1.6vw,20px);line-height:1.45;margin:12px 0 0;max-width:64ch;color:var(--mute)}
