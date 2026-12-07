@@ -502,7 +502,7 @@ html.embedded,html.embedded body{background:transparent}
   <h3 class="lbl">Departmental alignment</h3>
   <div class="help">
     <p>Use the toggle to add or remove departments for your company. Click on the name to change it.</p>
-    <p><em>Degrees</em> means how misaligned that department is with the company strategy. 0° means perfect alignment, 90° means complete misalignment.</p>
+    <p><em>Degrees</em> means how misaligned that department is with the company strategy. 0° means perfect alignment, 45° means severe misalignment.</p>
     <p><em>People</em> is the number of employees.</p>
     <p>Adjust both numbers to reflect your business.</p>
   </div>
@@ -577,7 +577,7 @@ html.embedded,html.embedded body{background:transparent}
 
 <section class="wrap notes"><details><summary>How the model works</summary><div class="how">
   <div><b>How did we come up with this model?</b><p>This model was inspired by Richard Feynman and his book, <i>QED: The Strange Theory of Light and Matter</i>. Feynman studied the behavior of light particles. He would draw arrows (each with a specific length and direction) then stack them together to calculate a particle’s probability of traveling from point A to point B. We thought this way of thinking was pretty brilliant, so we borrowed it!</p></div>
-  <div><b>Each arrow is a department</b><p>Each arrow represents a department in your company. The length of each arrow is how much work the team gets done (number of people times the output of each person). The angle of the arrow is where things get interesting. An arrow pointed to the right (0°) means that team’s efforts are completely aligned with the company strategy. But if the arrow points straight up (90°), the team is working in the wrong direction. You can adjust the arrow for each department to estimate how aligned they are now.</p></div>
+  <div><b>Each arrow is a department</b><p>Each arrow represents a department in your company. The length of each arrow is how much work the team gets done (number of people times the output of each person). The angle of the arrow is where things get interesting. An arrow pointed to the right (0°) means that team’s efforts are completely aligned with the company strategy. The more the arrow tilts upward, the less of that team’s effort moves the company forward. The scale tops out at 45°, which means severe misalignment: nearly a third of the team’s effort isn’t moving the company forward. You can adjust the arrow for each department to estimate how aligned they are now.</p></div>
   <div><b>The sequence of arrows is your company</b><p>Since each arrow represents a department in your company, stacking them together represents the efforts of your company as a whole. Ideally, every arrow (department) would point from left to right, signifying that every department was perfectly aligned with the company strategy. In reality, most departments will be misaligned to one degree or another.</p><p>The distance those arrows travel left to right represents revenue. A team that’s fully aligned will produce more revenue than a team that suffers from misalignment, for the same level of effort.</p></div>
   <div><b>The shaded area is the cost of misalignment</b><p>When a department expends effort and it’s not aligned with your strategy, that comes with a cost. The team’s working on the wrong project, it’s spending time in unnecessary meetings, and trying to figure out what to do instead of doing it. That cost is represented by the shaded area. If everyone is fully aligned, the arrows point left to right, and the shaded area falls to zero. No company actually works that efficiently, but it’s an ideal state every company should work towards.</p></div>
   <div><b>Opportunity cost is what you could have achieved if your company was fully aligned</b><p>Here’s how we measure it. First, we calculate how much revenue your company could achieve if there was no wasted effort (you can see this by changing every department’s degree of misalignment to zero). Then we calculate how much revenue you’re generating today, and subtract it. The difference is your opportunity cost. In the model, improving alignment always increases revenue and reduces opportunity cost.</p></div>
@@ -597,11 +597,12 @@ const EXTRA=["Legal","Data","Security","Design","Partnerships","RevOps"];
 // This view shows the cost of misalignment on its own. Set these to true to bring back the alignment-work and AI layers.
 const SHOW={align:true,ai:true};
 const aiOn=()=>SHOW.ai&&st.aiOn,alignOn=()=>SHOW.align&&st.alOn&&st.align>0;
+const AMAX=45; // top of the misalignment scale, in degrees
 const fresh=()=>({v:5,aiOn:false,alOn:false,depts:DEF.map(([name,ang,mag])=>({name,ang,mag})),ai:10,eff:0,align:50,cpp:150000,rev:50000000,spend:100,name:""});
 const lim=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.max(a,Math.min(b,v)):d;};
 let st=fresh();
 try{const s=JSON.parse(localStorage.getItem("ff-misalign")||"null");
-  if(s&&(s.v===5||s.v===4)&&Array.isArray(s.depts)&&s.depts.length>=2){st=Object.assign(fresh(),s,{v:5});st.aiOn=!!s.aiOn;st.alOn=!!s.alOn;st.depts.forEach(d=>{d.ang=Math.round(lim(d.ang,0,90,0)/5)*5;d.mag=lim(d.mag,0,100000,5);});st.ai=lim(st.ai,-10,30,10);st.eff=lim(st.eff,-50,50,0);st.align=lim(st.align,0,100,50);st.cpp=lim(st.cpp,0,1e7,150000);if(s.rev==null&&s.rpe!=null)st.rev=+s.rpe*st.depts.reduce((t,d)=>t+d.mag,0);st.rev=lim(st.rev,0,1e12,50000000);delete st.rpe;st.spend=lim(st.spend,0,1e5,100);st.name=typeof s.name==="string"?s.name.slice(0,80):"";}}catch(e){}
+  if(s&&(s.v===5||s.v===4)&&Array.isArray(s.depts)&&s.depts.length>=2){st=Object.assign(fresh(),s,{v:5});st.aiOn=!!s.aiOn;st.alOn=!!s.alOn;st.depts.forEach(d=>{d.ang=Math.min(AMAX,Math.round(lim(d.ang,0,90,0)/5)*5);d.mag=lim(d.mag,0,100000,5);});st.ai=lim(st.ai,-10,30,10);st.eff=lim(st.eff,-50,50,0);st.align=lim(st.align,0,100,50);st.cpp=lim(st.cpp,0,1e7,150000);if(s.rev==null&&s.rpe!=null)st.rev=+s.rpe*st.depts.reduce((t,d)=>t+d.mag,0);st.rev=lim(st.rev,0,1e12,50000000);delete st.rpe;st.spend=lim(st.spend,0,1e5,100);st.name=typeof s.name==="string"?s.name.slice(0,80):"";}}catch(e){}
 const $=id=>document.getElementById(id);
 const save=()=>{try{localStorage.setItem("ff-misalign",JSON.stringify(st))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -652,7 +653,7 @@ let R=null;
 function compute(){
   const k=1+st.ai/100,e=st.eff/100,mag=st.depts.map(x=>x.mag),L=mag.reduce((s,m)=>s+m,0);
   // alignment work shrinks every angle by the same share (st.align %)
-  const g=st.align/100,angB=st.depts.map(x=>clamp(x.ang,0,90)),angA=angB.map(t=>clamp(t*(1-e),0,90)),angC=angA.map(t=>t*(1-g)),angD=angB.map(t=>t*(1-g));
+  const g=st.align/100,angB=st.depts.map(x=>clamp(x.ang,0,AMAX)),angA=angB.map(t=>clamp(t*(1-e),0,AMAX)),angC=angA.map(t=>t*(1-g)),angD=angB.map(t=>t*(1-g));
   // arrows are as long as the output each team produces, so less output means shorter arrows
   const vB=vecs(angB,mag),vA=vecs(angA,mag.map(m=>m*k)),vC=vecs(angC,mag.map(m=>m*k)),vD=vecs(angD,mag);
   const cB=areas(vB),cA=areas(vA),cC=areas(vC),cD=areas(vD);
@@ -901,22 +902,22 @@ function costLabels(q,X,Y,base,ex,top,wide,W,ov,ai,alT){
 
 /* ---------- controls ---------- */
 const list=$("depts");
-// speedometer: upward half-dial, left end = fully aligned (0°), right end = 90° off, ticks every 10°
-const GW=56,GH=32,GX=28,GY=29,GR=25,phi=a=>180-2*a;
-// band colour runs green (0°) → yellow (45°) → red (90°)
+// speedometer: upward half-dial, left end = fully aligned (0°), right end = AMAX (45°) off, ticks every 5°
+const GW=56,GH=32,GX=28,GY=29,GR=25,phi=a=>180-180/AMAX*a;
+// band colour runs green (0°) → yellow (half way) → red (AMAX)
 const GC=[[58,154,91],[232,185,35],[214,69,50]];
 const gcol=t=>{const u=t<.5?t*2:(t-.5)*2,[p,q]=t<.5?[GC[0],GC[1]]:[GC[1],GC[2]];return`rgb(${p.map((v,i)=>Math.round(v+(q[i]-v)*u)).join(",")})`;};
 function dialSVG(a){const pt=(f,r)=>[GX+r*Math.cos(f*RAD),GY-r*Math.sin(f*RAD)];let band="",tk="";
-  for(let m=0;m<90;m+=5){const[x1,y1]=pt(phi(m),22),[x2,y2]=pt(phi(m+5.4),22);band+=`<path d="M${x1} ${y1}A22 22 0 0 1 ${x2} ${y2}" fill="none" stroke="${gcol((m+2.5)/90)}" stroke-width="6" opacity="${m<a?1:.3}"/>`;}
-  for(let t=0;t<=90;t+=10){const f=phi(t),[x1,y1]=pt(f,t%30?24.5:23.5),[x2,y2]=pt(f,GR);tk+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--mute)" stroke-width="${t%30?.8:1.3}"/>`;}
+  for(let m=0;m<AMAX;m+=5){const[x1,y1]=pt(phi(m),22),[x2,y2]=pt(phi(Math.min(AMAX,m+5.2)),22);band+=`<path d="M${x1} ${y1}A22 22 0 0 1 ${x2} ${y2}" fill="none" stroke="${gcol((m+2.5)/AMAX)}" stroke-width="6" opacity="${m<a?1:.3}"/>`;}
+  for(let t=0;t<=AMAX;t+=5){const f=phi(t),[x1,y1]=pt(f,t%15?24.5:23.5),[x2,y2]=pt(f,GR);tk+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--mute)" stroke-width="${t%15?.8:1.3}"/>`;}
   const[nx,ny]=pt(phi(a),19);
   return`<path d="M${GX-GR} ${GY}A${GR} ${GR} 0 0 1 ${GX+GR} ${GY}Z" fill="var(--bg)" stroke="var(--line)"/>`+band+tk+
     `<line x1="${GX}" y1="${GY}" x2="${nx}" y2="${ny}" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/><circle cx="${GX}" cy="${GY}" r="3" fill="var(--ink)"/>`;}
 function build(){
   list.innerHTML=st.depts.map((d,i)=>`<div class="drow" data-d="${i}">
-    <svg class="dial" id="dial${i}" viewBox="0 0 ${GW} ${GH}" role="slider" tabindex="0" aria-label="${esc(d.name)} degrees of misalignment" aria-valuemin="0" aria-valuemax="90" aria-valuenow="${d.ang}">${dialSVG(d.ang)}</svg>
+    <svg class="dial" id="dial${i}" viewBox="0 0 ${GW} ${GH}" role="slider" tabindex="0" aria-label="${esc(d.name)} degrees of misalignment" aria-valuemin="0" aria-valuemax="${AMAX}" aria-valuenow="${d.ang}">${dialSVG(d.ang)}</svg>
     <input class="dname" id="name${i}" value="${esc(d.name)}" aria-label="Department name">
-    <input class="num" type="number" id="ang${i}" min="0" max="90" step="5" value="${d.ang}" aria-label="${esc(d.name)} degrees of misalignment">
+    <input class="num" type="number" id="ang${i}" min="0" max="${AMAX}" step="5" value="${d.ang}" aria-label="${esc(d.name)} degrees of misalignment">
     <input class="num" type="number" id="mag${i}" min="0" max="100000" step="1" value="${d.mag}" aria-label="${esc(d.name)} people"></div>`).join("");
   $("count").textContent=st.depts.length;list.style.setProperty("--rows",Math.ceil(st.depts.length/2));
 }
@@ -925,15 +926,15 @@ list.addEventListener("input",e=>{const m=e.target.id.match(/^(name|mag)(\d+)$/)
   if(m[1]==="name"){d.name=e.target.value;render();return;}
   const v=parseFloat(e.target.value);if(!isFinite(v))return;d.mag=clamp(v,0,100000);render();});
 list.addEventListener("change",e=>{const m=e.target.id.match(/^ang(\d+)$/);if(!m)return;const i=+m[1],v=parseFloat(e.target.value);
-  st.depts[i].ang=isFinite(v)?clamp(Math.round(v/5)*5,0,90):st.depts[i].ang;e.target.value=st.depts[i].ang;sync(i);render();});
+  st.depts[i].ang=isFinite(v)?clamp(Math.round(v/5)*5,0,AMAX):st.depts[i].ang;e.target.value=st.depts[i].ang;sync(i);render();});
 let drag=null;
-function setDial(e,i){const r=$("dial"+i).getBoundingClientRect(),cx=r.left+GX/GW*r.width,cy=r.top+GY/GH*r.height;let f=Math.atan2(cy-e.clientY,e.clientX-cx)/RAD;if(f<0)f=e.clientX<cx?180:0;const t=clamp(Math.round((180-f)/2/5)*5,0,90);
+function setDial(e,i){const r=$("dial"+i).getBoundingClientRect(),cx=r.left+GX/GW*r.width,cy=r.top+GY/GH*r.height;let f=Math.atan2(cy-e.clientY,e.clientX-cx)/RAD;if(f<0)f=e.clientX<cx?180:0;const t=clamp(Math.round((180-f)*AMAX/180/5)*5,0,AMAX);
   if(t!==st.depts[i].ang){st.depts[i].ang=t;sync(i);render();}}
 list.addEventListener("pointerdown",e=>{const el=e.target.closest(".dial");if(!el)return;drag=+el.id.slice(4);el.setPointerCapture(e.pointerId);setDial(e,drag);});
 list.addEventListener("pointermove",e=>{if(drag!==null)setDial(e,drag);});
 list.addEventListener("pointerup",()=>{drag=null;});
 list.addEventListener("keydown",e=>{const el=e.target.closest(".dial");if(!el)return;const i=+el.id.slice(4);
-  if(e.key==="ArrowUp"||e.key==="ArrowRight")st.depts[i].ang=clamp(st.depts[i].ang+5,0,90);else if(e.key==="ArrowDown"||e.key==="ArrowLeft")st.depts[i].ang=clamp(st.depts[i].ang-5,0,90);else return;
+  if(e.key==="ArrowUp"||e.key==="ArrowRight")st.depts[i].ang=clamp(st.depts[i].ang+5,0,AMAX);else if(e.key==="ArrowDown"||e.key==="ArrowLeft")st.depts[i].ang=clamp(st.depts[i].ang-5,0,AMAX);else return;
   e.preventDefault();sync(i);render();});
 const hover=d=>{hot=d;box.classList.toggle("focus",d>=0);box.querySelectorAll(".seg").forEach(g=>g.classList.toggle("on",+g.dataset.d===d));list.querySelectorAll(".drow").forEach(r=>r.classList.toggle("on",+r.dataset.d===d));};
 list.addEventListener("pointerover",e=>{const r=e.target.closest(".drow");if(r)hover(+r.dataset.d);});
@@ -948,7 +949,7 @@ $("minus").onclick=()=>{if(st.depts.length<=2)return;st.depts.pop();build();rend
 // random angles in 5° steps, redrawn until the headcount-weighted average lands between 15° and 25°
 {const cn=$("cname");cn.value=st.name;cn.addEventListener("input",()=>{st.name=cn.value.slice(0,80);render();});}
 $("rand").onclick=()=>{const D=st.depts,P=D.reduce((t,d)=>t+d.mag,0);
-  for(let i=0;i<2000;i++){const A=D.map(()=>Math.round(rnd()*10)*5),w=P>0?D.reduce((t,d,j)=>t+d.mag*A[j],0)/P:20;
+  for(let i=0;i<2000;i++){const A=D.map(()=>Math.round(rnd()*AMAX/5)*5),w=P>0?D.reduce((t,d,j)=>t+d.mag*A[j],0)/P:20;
     if(w>=15&&w<=25){D.forEach((d,j)=>d.ang=A[j]);break;}}
   build();render();};
 $("reset").onclick=()=>{st.depts.forEach(d=>d.ang=0);build();render();};
@@ -989,7 +990,7 @@ function render(){
   $("alignO").textContent=st.align+"%";
   for(const id of["ai","eff","align"]){const r=$(id);r.style.setProperty("--fill",((r.value-r.min)/(r.max-r.min)*100)+"%");}
   $("aiO").textContent=st.ai>0?"+"+st.ai+"%":st.ai<0?"−"+(-st.ai)+"%":"0%";$("effO").textContent=st.eff>0?"+"+st.eff+"%":st.eff<0?"−"+(-st.eff)+"%":"0%";
-  features();compute();if(document.activeElement!==$("emp"))$("emp").value=f0(R.L);{const w=st.depts.reduce((t,d)=>t+d.mag*clamp(d.ang,0,90),0);$("avgO").textContent=R.L>0?(Math.round(w/R.L*10)/10)+"°":"—";}$("rpeO").textContent=R.L>0?"$"+f0(Number((st.rev/R.L).toPrecision(3))):"—";layer1();layer2();sums();drawMain();save();
+  features();compute();if(document.activeElement!==$("emp"))$("emp").value=f0(R.L);{const w=st.depts.reduce((t,d)=>t+d.mag*clamp(d.ang,0,AMAX),0);$("avgO").textContent=R.L>0?(Math.round(w/R.L*10)/10)+"°":"—";}$("rpeO").textContent=R.L>0?"$"+f0(Number((st.rev/R.L).toPrecision(3))):"—";layer1();layer2();sums();drawMain();save();
 }
 
 /* ---------- PDF report: laid out here with jsPDF, saved through the viewer ---------- */
@@ -1109,7 +1110,7 @@ async function buildPDF(jsPDF){
     for(let i=0;i<facts.length;i+=2){need(34);for(let j=0;j<2&&i+j<facts.length;j++){const x=M+j*(CW/2+8),[k,v]=facts[i+j];font(8.5,false,C.mute);doc.text(T(k),x,y+9);font(12,true,C.ink);doc.text(T(v),x,y+25);}y+=36;}
     y+=6;const cx=[M+10,M+CW-120,M+CW-10],hdr=()=>{doc.setFillColor(...C.tan);doc.rect(M,y,CW,20,"F");font(7.5,true,C.ink);spaced("DEPARTMENT",cx[0],y+13,1);spaced("DEGREES OFF STRATEGY",cx[1],y+13,1,true);spaced("PEOPLE",cx[2],y+13,1,true);y+=20;};
     need(60);hdr();
-    st.depts.forEach((d,i)=>{if(y+18>BOT){page();hdr();}if(i%2){doc.setFillColor(...mix(C.tan,.35));doc.rect(M,y,CW,18,"F");}font(9.5,false,C.ink);doc.text(doc.splitTextToSize(T(d.name||"Untitled"),cx[1]-cx[0]-150)[0],cx[0],y+12.5);doc.text(T(clamp(d.ang,0,90)+"\u00b0"),cx[1],y+12.5,{align:"right"});doc.text(f0(d.mag),cx[2],y+12.5,{align:"right"});y+=18;});
+    st.depts.forEach((d,i)=>{if(y+18>BOT){page();hdr();}if(i%2){doc.setFillColor(...mix(C.tan,.35));doc.rect(M,y,CW,18,"F");}font(9.5,false,C.ink);doc.text(doc.splitTextToSize(T(d.name||"Untitled"),cx[1]-cx[0]-150)[0],cx[0],y+12.5);doc.text(T(clamp(d.ang,0,AMAX)+"\u00b0"),cx[1],y+12.5,{align:"right"});doc.text(f0(d.mag),cx[2],y+12.5,{align:"right"});y+=18;});
     need(22);doc.setDrawColor(...C.ink);doc.setLineWidth(.7);doc.line(M,y,M+CW,y);font(9.5,true,C.ink);doc.text("Total",cx[0],y+13.5);doc.text(T($("avgO").textContent+" average"),cx[1],y+13.5,{align:"right"});doc.text(f0(R.L),cx[2],y+13.5,{align:"right"});y+=30;}
 
   // how the model works: the notes shown on the page, in two columns
