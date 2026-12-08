@@ -37,7 +37,7 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
   else if(t.classList.contains("sb"))touch(t.dataset.k==="rev"?"revenue":"cost_per_employee");});
 document.addEventListener("change",e=>{const t=e.target,id=t.id||"";
   const f=id==="cname"?"company_name":id==="rev"?"revenue":id==="cpp"?"cost_per_employee":id==="emp"?"total_employees":
-    ["ai","eff","spend"].indexOf(id)>=0?"ai_settings":id==="align"?"alignment_level":t.closest&&t.closest("#depts")?"departments":"";if(f)touch(f);});
+    ["ai","eff","spend"].indexOf(id)>=0?"ai_settings":id==="align"?"alignment_level":id==="cpl"?"interdependence":t.closest&&t.closest("#depts")?"departments":"";if(f)touch(f);});
 })();
 </script>
 </body>''')
