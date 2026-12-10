@@ -885,10 +885,33 @@ function costLabels(q,X,Y,base,ex,top,wide,W,ov,ai,alT){
   const vx=[...p,...(ov?ov.p:[]),...(ai?ai.p:[])].map(pt=>X(pt[0]));let r="";
   // vertical end lines of the AI and aligned paths: labels must not straddle them
   const walls=[ov,ai].filter(Boolean).map(z=>X(z.O));
-  // find the roomiest spot between a lower and an upper edge for each candidate label size
-  const place=(lo,hi,xa,xb,V,mg=10)=>{for(const v of V){const bw=v[3],bh=v[4];let best=-1,bc=0,bl=0;
-      for(let c=xa+bw/2;c<=xb-bw/2;c+=3){if(walls.some(w=>w>c-bw/2-4&&w<c+bw/2+4))continue;const xs=[c-bw/2,c+bw/2,...vx.filter(x=>x>c-bw/2&&x<c+bw/2)];let up=Infinity,dn=0;for(const x of xs){up=Math.min(up,hi(x));dn=Math.max(dn,lo(x));}if(up-dn>best){best=up-dn;bc=c;bl=dn;}}
-      if(best>=bh+mg)return{v,c:bc,yc:base-bl-best/2};}return null;};
+  // the x positions to test across a span: its two ends plus both sides of every corner inside it. Below 100%
+  // interdependence a path drops straight down where one arrow ends and the next begins, so each corner is
+  // measured just before and just after it.
+  const near=(a,b)=>{const xs=[a,b];for(const x of vx)if(x>a-1&&x<b+1){if(x-.6>=a)xs.push(x-.6);if(x+.6<=b)xs.push(x+.6);}return xs;};
+  // everything drawn that a label must not touch: each path's segments (the drops between arrows included),
+  // every arrowhead (its barbs reach past the line) and the dotted 100% line
+  const obs=[],seg=pp=>{for(let i=1;i<pp.length;i++)obs.push([X(pp[i-1][0]),Y(pp[i-1][1]),X(pp[i][0]),Y(pp[i][1])]);};
+  for(const pp of[p,ai&&ai.p,ov&&ov.p].filter(Boolean)){seg(pp);
+    for(const[A0,B0]of arrowsOf(pp)){const ax=X(A0[0]),ay=Y(A0[1]),bx=X(B0[0]),by=Y(B0[1]),dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy);if(len<.5)continue;
+      const ux=dx/len,uy=dy/len,hl=Math.min(13,len*.5),hw=hl*.55,P=[[bx,by],[bx-ux*hl-uy*hw,by-uy*hl+ux*hw],[bx-ux*hl+uy*hw,by-uy*hl-ux*hw]];
+      obs.push([...P[0],...P[1]],[...P[1],...P[2]],[...P[2],...P[0]]);}}
+  if(q.s.pf&&st.cpl<100)seg(q.s.pf);
+  // the vertical line at the end of each path, from its end point down to the baseline
+  for(const z of[q.s,ai,ov].filter(Boolean)){const e=z.p[z.p.length-1];obs.push([X(e[0]),Y(e[1]),X(e[0]),base]);}
+  // does a segment touch a box? (either end inside it, or it crosses one of its sides)
+  const segHit=(x1,y1,x2,y2,r)=>{if(Math.max(x1,x2)<r[0]||Math.min(x1,x2)>r[2]||Math.max(y1,y2)<r[1]||Math.min(y1,y2)>r[3])return false;
+    const inside=(x,y)=>x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3];if(inside(x1,y1)||inside(x2,y2))return true;
+    const cr=(ax,ay,bx,by,cx,cy,dx,dy)=>{const o=(px,py,qx,qy,sx,sy)=>Math.sign((qx-px)*(sy-py)-(qy-py)*(sx-px));return o(ax,ay,bx,by,cx,cy)!==o(ax,ay,bx,by,dx,dy)&&o(cx,cy,dx,dy,ax,ay)!==o(cx,cy,dx,dy,bx,by);};
+    return cr(x1,y1,x2,y2,r[0],r[1],r[2],r[1])||cr(x1,y1,x2,y2,r[0],r[3],r[2],r[3])||cr(x1,y1,x2,y2,r[0],r[1],r[0],r[3])||cr(x1,y1,x2,y2,r[2],r[1],r[2],r[3]);};
+  const clearBox=r=>!obs.some(z=>segHit(z[0],z[1],z[2],z[3],r));
+  // find the roomiest spot between a lower and an upper edge for each candidate label size, keeping only spots
+  // where the label's box touches nothing that is drawn
+  const place=(lo,hi,xa,xb,V,mg=10,free=false,avoid=null)=>{for(const v of V){const bw=v[3],bh=v[4];let best=-1,bc=0,by=0;
+      for(let c=xa+bw/2;c<=xb-bw/2;c+=3){if(!free&&walls.some(w=>w>c-bw/2-4&&w<c+bw/2+4))continue;const xs=near(c-bw/2,c+bw/2);let up=Infinity,dn=0;for(const x of xs){up=Math.min(up,hi(x));dn=Math.max(dn,lo(x));}
+        if(up-dn<bh+mg||up-dn<=best)continue;const yc=base-dn-(up-dn)/2,bx=[c-bw/2-3,yc-bh/2-2,c+bw/2+3,yc+bh/2+2];
+        if(!clearBox(bx)||avoid&&hit(bx,[avoid[0]-6,avoid[1]-6,avoid[2]+6,avoid[3]+6]))continue;best=up-dn;bc=c;by=yc;}
+      if(best>=0)return{v,c:bc,yc:by};}return null;};
   const lab=(pl,col,stroke)=>{const[l,f1,f2]=pl.v;return`<text x="${pl.c}" y="${pl.yc-f2*.2}" text-anchor="middle" font-size="${f1}" font-weight="500" fill="${col}" style="stroke:${stroke}">${l}</text><text x="${pl.c}" y="${pl.yc+f2*1.05}" text-anchor="middle" font-size="${f2}" font-weight="600" fill="${col}" style="stroke:${stroke}">${pl.v[5]}</text>`;};
   const x0=X(0)+6,x1=ex-6;
   // boxes already taken by other labels, so a tethered label can steer clear of them
@@ -897,10 +920,13 @@ function costLabels(q,X,Y,base,ex,top,wide,W,ov,ai,alT){
   const upTag=(t,v,col,tgt,fr,strict)=>{const fs=sm?12.5:14,bw=Math.max(sm?132:150,t.length*(sm?6.9:7.6)+12),bh=sm?32:38;let pick=null;
     for(const c0 of fr.map(f=>X(0)+(ex-X(0))*f).concat([bw/2+2])){const c=Math.max(bw/2+2,Math.min(W-bw/2-2,c0));
       const yc=Math.max(top+bh/2,base-above(c,bw)-bh/2-24),bx=[c-bw/2,yc-bh/2,c+bw/2,yc+bh/2];
-      if(!busy.some(b=>hit(b,bx))){pick={c,yc,bx};break;}if(!pick&&!strict)pick={c,yc,bx};}
+      if(!busy.some(b=>hit(b,bx))&&clearBox([bx[0]-3,bx[1]-2,bx[2]+3,bx[3]+2])){pick={c,yc,bx};break;}if(!pick&&!strict)pick={c,yc,bx};}
     if(!pick)return null;const{c,yc,bx}=pick,ty=tgt(c);busy.push(bx);
-    return`<line x1="${c}" y1="${yc+bh/2+2}" x2="${c}" y2="${ty}" stroke="${col}" stroke-width="1.4"/><circle cx="${c}" cy="${ty}" r="3.2" fill="${col}"/>`+lab({v:[t,fs,fs,bw,bh,v],c,yc},col,"var(--page)");};
-  const above=(c,bw)=>{let dn=0;for(const x of[c-bw/2,c+bw/2,...vx.filter(x=>x>c-bw/2&&x<c+bw/2)])dn=Math.max(dn,hCur(x),hAi(x),hOv(x));return dn;};
+    return pointer(c,yc+bh/2+3,c,ty,col)+lab({v:[t,fs,fs,bw,bh,v],c,yc},col,"var(--page)");};
+  // a straight arrow from a label to the area it names
+  const pointer=(sx,sy,tx,ty,col)=>{const ang=Math.atan2(ty-sy,tx-sx),ah=7;
+    return`<line x1="${sx}" y1="${sy}" x2="${tx-Math.cos(ang)*ah*.6}" y2="${ty-Math.sin(ang)*ah*.6}" stroke="${col}" stroke-width="1.6"/><polygon points="${tx},${ty} ${tx-ah*Math.cos(ang-.45)},${ty-ah*Math.sin(ang-.45)} ${tx-ah*Math.cos(ang+.45)},${ty-ah*Math.sin(ang+.45)}" fill="${col}"/>`;};
+  const above=(c,bw)=>{let dn=0;for(const x of near(c-bw/2,c+bw/2))dn=Math.max(dn,hCur(x),hAi(x),hOv(x));return dn;};
   // alignment work is measured against AI alone when AI is on, otherwise against today
   const fb=ai||q.s,hiF=ai?hAi:hCur,sm=W<560;let capS="",capBox=null;
   // a bar just above the baseline for the extra outcome a layer reaches, labelled inside the shaded area and pointed to.
@@ -925,6 +951,9 @@ function costLabels(q,X,Y,base,ex,top,wide,W,ov,ai,alT){
       let pl=place(lo,lowest,x0,xb,LV,4);
       if(!pl&&ov){const above=x=>hOv(x)+6,below=x=>Math.min(hCur(x),ai?hAi(x):Infinity)-6;
         pl=place(over?x=>(x>over[0]-10&&x<over[2]+10)?Math.max(above(x),base-over[1]+8):above(x):above,below,x0,xb,LV,4);}
+      // still no room: clear space above every line, away from the other label, with the arrow running down to the bar
+      if(!pl){const hG=q.s.pf&&st.cpl<100?hP(q.s.pf):zero;
+        pl=place(x=>Math.max(hCur(x),hAi(x),hOv(x),hG(x))+10,()=>base-top,x0,Math.min(cl,W)-12,LV,4,true,over);}
       if(!pl){chartMiss.push([col,title,t2]);return null;}
       const bh=pl.v[4];f=pl.v[1];lines=Array.isArray(pl.v[0])?pl.v[0]:[pl.v[0]];
       lx=pl.c+pl.v[3]/2;ly=pl.yc+.425*f-lines.length*.625*f;anchor="end";sx=lx+5;sy=ly+(lines.length-1)*1.25*f+f*.55;box=[pl.c-pl.v[3]/2,pl.yc-bh/2,lx+4,pl.yc+bh/2];}
@@ -939,9 +968,23 @@ function costLabels(q,X,Y,base,ex,top,wide,W,ov,ai,alT){
   else if(aiBox&&aiBox[2]>0)capBox=aiBox;
   if(q.s.op>0&&!ov&&!ai){ // with layers on, the cards above carry these figures
     const t1=ov||ai?"Operational cost today":o1,V=ov||ai?[[t1,14,14,170,38,o2],["Today",12.5,12.5,110,32,o2]]:[[o1,14,14,130,38,o2],[o1,12.5,12.5,116,32,o2]];
-    const pl=ov?null:place(hOv,hCur,x0,capBox?Math.min(x1,capBox[0]-20):x1,V);
+    // under the arrows, kept 6px clear of them so arrowhead barbs (which reach below the line) never touch the text
+    // and 7px above the baseline, clear of the department markers that sit on it
+    const pl=ov?null:place(x=>hOv(x)+7,x=>hCur(x)-6,x0,capBox?Math.min(x1,capBox[0]-20):x1,V);
     if(pl)r+=lab(pl,"var(--opc)",q.f);
-    else r+=upTag(t1,o2,"var(--opc)",c=>ov?base-hCur(c):base-(hOv(c)+hCur(c))/2,[.55,.45,.65,.35,.75,.25,.85,.15],false);
+    else{
+      // where the arrow points: inside the tallest shaded piece, 62% of the way along its arrow
+      let T=null;for(const[A0,B0]of arrowsOf(p)){const xa=X(A0[0]),xb=X(B0[0]);if(xb-xa<8)continue;const x=xa+(xb-xa)*.62,ht=hCur(x)-hOv(x);if(!T||ht>T.h)T={x,h:ht};}
+      // clear space, first between the arrows and the dotted 100% line (when it is drawn), then above every line
+      const hG=q.s.pf&&st.cpl<100?hP(q.s.pf):null,lo=x=>Math.max(hCur(x),hAi(x),hOv(x))+12,hi=x=>hG?hG(x)-10:base-top,
+        lo2=x=>Math.max(hCur(x),hAi(x),hOv(x),hG?hG(x):0)+12,hi2=()=>base-top,
+        near2=(a,b,xa,xb)=>place(a,b,Math.max(x0,T.x-260),Math.min(x1,T.x+260),V,4)||place(a,b,xa,xb,V,4);
+      const fp=T&&T.h>=6?(near2(lo,hi,x0,x1)||(hG?near2(lo2,hi2,x0,W-8):null)):null;
+      if(fp){const bw=fp.v[3],bh=fp.v[4],bx=[fp.c-bw/2,fp.yc-bh/2,fp.c+bw/2,fp.yc+bh/2];busy.push(bx);
+        const sx=Math.max(bx[0]+14,Math.min(bx[2]-14,T.x)),ty=base-T.h*.42;
+        r+=pointer(sx,bx[3]+3,T.x,ty,"var(--opc)")+lab(fp,"var(--opc)","var(--page)");}
+      else r+=upTag(t1,o2,"var(--opc)",c=>ov?base-hCur(c):base-(hOv(c)+hCur(c))/2,T?[(T.x-X(0))/(ex-X(0)),.55,.45,.65,.35,.75,.25,.85,.15]:[.55,.45,.65,.35,.75,.25,.85,.15],false);
+    }
   }
   // opportunity cost: mark the gap on the dotted line and point to it
   const gx=X(q.s.L);if(gx-ex<1||!(q.s.left>0))return r+capS;
