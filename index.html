@@ -473,7 +473,7 @@ input[type=range]{width:100%;height:30px;margin:2px 0 0;accent-color:var(--coral
 /* interdependence: its own section under the departments, with a slider in the current-state colour */
 .lcol .inp .idep{border-bottom:1px solid rgba(31,33,32,.2);padding-bottom:22px;margin-bottom:22px}
 .lcol .inp .idep .ctlx{color:rgba(31,33,32,.74)}
-.lcol .inp .idep .ctlx output{color:var(--opc)}
+.lcol .inp .idep .ctlx output{color:var(--opc);display:inline-block;min-width:4.2ch;text-align:right;font-variant-numeric:tabular-nums}
 #cpl{--sc:var(--opc);-webkit-appearance:none;appearance:none;width:100%;height:8px!important;min-height:0;padding:0;box-sizing:border-box;margin:12px 0 8px;border-radius:999px;
   border:1px solid color-mix(in srgb,var(--sc) 55%,transparent);background:linear-gradient(to right,var(--sc) 0 var(--fill,50%),var(--bg) var(--fill,50%) 100%)}
 #cpl::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--sc);border:0;cursor:pointer}
@@ -491,6 +491,9 @@ input[type=range]{width:100%;height:30px;margin:2px 0 0;accent-color:var(--coral
 .scnbar .switch[aria-checked=false] i{background:rgba(31,33,32,.28)}
 .pic .pnote{margin:0 0 6px;font-size:13px;line-height:1.4;color:var(--mute)}
 .pic .pnote em{font-style:italic}
+.pic .pnote{display:flex;flex-wrap:wrap;align-items:center;gap:2px 22px}
+.pic .pnote .ghk{display:inline-flex;align-items:center;gap:7px}
+.pic .pnote .ghk i{width:16px;height:0;border-top:2px dotted var(--opc);opacity:.75}
 /* "How the model works": spacing lives inside each section (padding, not margin) and each section is one
    unbreakable block, so Safari starts every column at the same top line */
 .how>div{display:inline-block;width:100%;vertical-align:top;margin:0;padding-bottom:26px}
@@ -578,7 +581,7 @@ html.embedded,html.embedded body{background:transparent}
 <section class="pic">
   <p class="cap" id="cap">Each arrow is a department: its length is headcount, its angle is how misaligned the team is from the company strategy.</p>
   <p class="legend" id="legend"></p>
-  <p class="pnote" id="pnote"><em>All numbers are per year estimates</em></p>
+  <p class="pnote" id="pnote"><em>All numbers are per year estimates</em><span class="ghk" id="ghk" style="visibility:hidden"><i></i>Fully connected (100% interdependence)</span></p>
   <p class="legend cnote" id="chartNote" hidden></p>
   <div id="main" aria-label="Arrow path for the company"></div>
 </section>
@@ -701,6 +704,9 @@ function compute(){
   const sc=(p,c,kk,ai,g,cop=c)=>{const O=p[p.length-1][0],sh=L>0?cop.avg/(L*L/4)*WC:0,op=sh*L*st.cpp,rev=O*rate,left=Math.max(0,L*kk-O)*rate,spend=ai?L*st.spend*12:0;
     return{p,o,g,L:L*kk,O,A:c.avg,sh,op,rev,left,tot:op+(isFinite(left)?left:0),spend};};
   const b=sc(pB,cB,1,0,angB),a=sc(path(vA,o,cp),cA,k,1,angA,cAop),c=sc(path(vC,o,cp),cC,k,1,angC,cCop),d=sc(path(vD,o,cp),cD,1,0,angD);
+  // the same arrows fully connected: sets the chart's height so it holds still while interdependence moves,
+  // and draws today's path at 100% as a dotted reference line
+  b.pf=path(vB,o);a.pf=path(vA,o);c.pf=path(vC,o);d.pf=path(vD,o);
   // working less cannot shrink the cost of misalignment: when AI lowers output, opportunity cost (like operational cost)
   // is measured at full effort, so only a change in alignment can move it. Revenue still comes from the shorter arrows.
   if(k<1)for(const[x,ang]of[[a,angA],[c,angC]]){const pe=path(vecs(ang,mag),o),gap=Math.max(0,L-pe[pe.length-1][0]);
@@ -775,12 +781,14 @@ function drawMain(opt){
   const P=all.slice(0,1),aiP=aiOn()?R.a:null,ov=alignOn()?(aiOn()?R.c:R.d):null,alT=aiOn()?"With AI + alignment effort":"With alignment effort";
   const lg=(c,t)=>`<span><i style="background:${c}"></i>${t}</span>`;
   $("cap").hidden=!!(ov||aiP);
+  $("ghk").style.visibility=st.cpl<100?"visible":"hidden";
   $("legend").innerHTML=ov||aiP?lg("var(--opc)","Current state")+(aiP?lg("var(--aic)","AI-powered teams"):"")+(ov?lg("var(--alc)",aiOn()?"AI + alignment effort":"Alignment effort"):""):"";
   Object.assign(P[0],{c:"var(--opc)",f:"var(--ofill)"});
   let x0=0,x1=0;for(const q of P){for(const pt of q.s.p){x0=Math.min(x0,pt[0]);x1=Math.max(x1,pt[0]);}x1=Math.max(x1,q.s.L);}
   for(const z of[ov,aiP])if(z){for(const pt of z.p)x1=Math.max(x1,pt[0]);x1=Math.max(x1,z.L);}
   // vertical span covers every path drawn (today, AI, aligned), so a taller AI path is never cut off
-  const sp=P.map(q=>{let t=0,b=0;for(const z of[q.s,aiP,ov])if(z)for(const pt of z.p){t=Math.max(t,pt[1]);b=Math.min(b,pt[1]);}return[t,b];});
+  // measured on the fully connected paths, so the frame holds still while interdependence moves
+  const sp=P.map(q=>{let t=0,b=0;for(const z of[q.s,aiP,ov])if(z)for(const pt of z.pf||z.p){t=Math.max(t,pt[1]);b=Math.min(b,pt[1]);}return[t,b];});
   const single=P.length===1,wideLab=!opt&&single&&W>=900&&innerWidth<=1000,padR=wideLab?270:18,avail=opt?0:innerWidth>1000?Math.max(240,innerHeight-(box.getBoundingClientRect().top+scrollY)-14,(aiOn()||alignOn())?innerHeight*.6:0):0;
   const nar=W<560,pad=32,head=single?(wideLab?12:58):nar?52:34,foot=50+24*((aiOn()?1:0)+(alignOn()?1:0)),minP=20,maxH=opt?opt.H:avail>150?avail:aiOn()?Math.max(420,Math.min(760,innerHeight*.8)):Math.max(300,Math.min(560,innerHeight*.65)),ys=sp.reduce((a,[t,b])=>a+t-b,0);
   const n=P.length,fixed=n*(head+foot)+16;let s=(W-pad-padR)/((x1-x0)||1);
@@ -794,6 +802,8 @@ function drawMain(opt){
     if(aiP)out+=fillOf(aiP.p,"var(--aishade)",.2);
     out+=fillOf(p,q.c,.16);
     if(single&&ov)out+=fillOf(ov.p,"var(--alshade)",.5);
+    // below 100% interdependence: today's arrows fully connected, as a dotted reference line
+    if(st.cpl<100&&q.s.pf)out+=`<polyline points="${q.s.pf.map(pt=>X(pt[0])+","+Y(pt[1])).join(" ")}" fill="none" stroke="var(--opc)" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="2 4" stroke-linecap="round"/>`;
     // where an arrow starts lower than the last one ended, a thin dotted drop shows the step back toward the axis
     const drops=(v,col)=>{let r="";for(let j=1;2*j<v.length;j++){const a=v[2*j-1],b2=v[2*j];if(Y(b2[1])-Y(a[1])<2)continue;
       r+=`<line x1="${X(a[0])}" x2="${X(b2[0])}" y1="${Y(a[1])}" y2="${Y(b2[1])}" stroke="${col}" stroke-width="1.2" stroke-dasharray="2 3"/>`;}return r;};
@@ -857,7 +867,8 @@ function drawMain(opt){
   const svgT=`<svg width="${W}" height="${Math.ceil(y)}" viewBox="0 0 ${W} ${Math.ceil(y)}" role="img">${out}</svg>`;
   if(opt)return{svg:svgT,h:Math.ceil(y),miss:single?chartMiss.slice():[]};
   box.innerHTML=svgT;
-  {const n=$("chartNote"),m=single?chartMiss:[];n.hidden=!m.length;n.innerHTML=m.map(([c,t,v])=>`<span style="color:${c==="var(--aic)"?"var(--aitx)":c}">${t} <b>${v}</b></span>`).join("");}
+  {const n=$("chartNote"),m=single?chartMiss:[],all=single?chartAll:[];n.hidden=!all.length;
+    n.innerHTML=all.map(([c,t,v])=>`<span style="color:${c==="var(--aic)"?"var(--aitx)":c}${m.some(z=>z[1]===t)?"":";visibility:hidden"}">${t} <b>${v}</b></span>`).join("");}
   box.classList.toggle("focus",hot>=0);
 }
 new ResizeObserver(()=>{if(box.clientWidth!==lastW)drawMain();}).observe(box);
@@ -865,9 +876,9 @@ let rz=0;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(drawMain,
 
 // Labels for the single-path view: operational cost inside the shaded area, opportunity cost
 // above the line to the right, with an arrow to the gap between actual and potential outcome.
-let chartMiss=[];
+let chartMiss=[],chartAll=[];
 function costLabels(q,X,Y,base,ex,top,wide,W,ov,ai,alT){
-  chartMiss=[];
+  chartMiss=[];chartAll=[];
   const p=q.s.p,o1="Operational cost",o2=`${sgS(-q.s.op)}`,p1=ov||ai?"Opportunity cost today":"Opportunity cost",p2=`${sgS(-q.s.left)}`;
   const yAt=(pp,x)=>{if(x<pp[0][0]||x>pp[pp.length-1][0])return 0;for(let i=1;i<pp.length;i++){if(x<=pp[i][0]||i===pp.length-1){const[a,b]=[pp[i-1],pp[i]],w=b[0]-a[0];return w>1e-9?a[1]+(b[1]-a[1])*(x-a[0])/w:Math.max(a[1],b[1]);}}return 0;};
   const inv=px=>(px-X(0))/(X(1)-X(0)),hP=pp=>px=>base-Y(yAt(pp,inv(px))),zero=()=>0,hCur=hP(p),hOv=ov?hP(ov.p):zero,hAi=ai?hP(ai.p):zero;
@@ -897,6 +908,7 @@ function costLabels(q,X,Y,base,ex,top,wide,W,ov,ai,alT){
   const capTag=(cl,cr,val,title,col,haloIn,hArea,over)=>{
     if(!(Math.abs(val)>=5e4&&cr-cl>=1))return null;
     const fs=sm?12.5:14,bw=sm?132:Math.max(150,title.length*7.6+10),t2=`${sgS(val)}`,cm=cl+(cr-cl)*.3,ah=7;
+    chartAll.push([col,title,t2]);
     capS+=`<line x1="${cl}" x2="${cr}" y1="${base-10}" y2="${base-10}" stroke="${col}" stroke-width="4"/>`;
     if(sm){chartMiss.push([col,title,t2]);return null;} // small screens: the figure is listed above the chart instead
     let lx,ly,anchor,sx,sy,box=null,lines=[title],f=fs;
@@ -1124,14 +1136,15 @@ async function buildPDF(jsPDF){
   block(SEC.cs,[para(runs($("finding"),C.opc,false,false),10,14,6),para(runs($("sub"),C.opc,false,false),10,14)]);
   if(ai&&$("sumAIt").textContent)block(SEC.ai,[para(runs($("sumAIt"),C.aitx,false,false),10,14)]);
   if(al&&$("sumALt").textContent)block(SEC.al,[para(runs($("sumALt"),C.alc,false,false),10,14)]);
-  {const r=chartFit(),lgOn=ai||al,capL=lgOn?[]:lay([{t:$("cap").textContent,c:C.mute,b:false}],CW,9),
+  {const r=chartFit(),gh=st.cpl<100,lgOn=ai||al||gh,capL=ai||al?[]:lay([{t:$("cap").textContent,c:C.mute,b:false}],CW,9),
       top=(capL.length?capL.length*12+6:0)+(lgOn?20:0)+16+r.miss.length*14;
     // full width when it fits; a little narrower rather than splitting it off; otherwise it starts the next page
     let sc=CW/r.W;const room=BOT-y-top;if(r.h*sc>room){if(room/r.h>=sc*.8)sc=room/r.h;else page();}
     const png=await chartImage(r);let yy=y;
     if(capL.length){drawLines(capL,M,yy+9,9,12);yy+=capL.length*12+6;}
-    if(lgOn){let x=M;const lg=[["Current state",C.opc]];if(ai)lg.push(["AI-powered teams",C.aic]);if(al)lg.push([ai?"AI + alignment effort":"Alignment effort",C.alc]);
+    if(lgOn){let x=M;const lg=ai||al?[["Current state",C.opc]]:[];if(ai)lg.push(["AI-powered teams",C.aic]);if(al)lg.push([ai?"AI + alignment effort":"Alignment effort",C.alc]);
       font(8.5,false,C.ink);for(const[t,c]of lg){doc.setFillColor(...c);doc.rect(x,yy+3,7,7,"F");doc.text(t,x+11,yy+10);x+=doc.getTextWidth(t)+26;}
+      if(gh){doc.setDrawColor(...C.opc);doc.setLineWidth(1.3);doc.setLineDashPattern([1.3,2.2],0);doc.line(x,yy+6.5,x+13,yy+6.5);doc.setLineDashPattern([],0);font(8.5,false,C.ink);doc.text("Fully connected (100% interdependence)",x+17,yy+10);}
       yy+=20;}
     doc.setFont("helvetica","italic");doc.setFontSize(8.5);doc.setTextColor(...C.mute);doc.text("All numbers are per year estimates",M,yy+7);yy+=16;
     for(const[c,t,v]of r.miss){const col=rgb(c==="var(--aic)"?"var(--aitx)":c),m=v.match(/class="(pos|neg)">([^<]*)<\/tspan>(.*)$/),
